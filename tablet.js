@@ -59,7 +59,7 @@ else {
   listar(); mostrarCfg();
   $('ler').onclick = () => { aviso(''); lerTudo(!lendoTudo); if (!lendoTudo) leitor.parar(); else leitor.ler('Voz ligada.'); };
   $('ajustar').onclick = () => { guardarVoz(false); listar(); $('opcoes').hidden = true; $('ajuste').hidden = false; };
-  $('pronto').onclick = () => { leitor.parar(); $('ajuste').hidden = true; };
+  $('pronto').onclick = () => { leitor.parar(); guardarVoz(false); $('ajuste').hidden = true; };
   $('testar').onclick = exemplo;
   $('qualvoz').onchange = () => { leitor.cfg.voz = $('qualvoz').value; mostrarCfg(); exemplo(); };
   for (const k of ['tom', 'vel', 'pausa']) {
@@ -94,7 +94,7 @@ else {
       const emUso = mesma(g, leitor.cfg);
       item.className = 'guardada'; botoes.className = 'grade';
       titulo.textContent = (g.pedida ? '★ ' : '') + 'Voz de ' + quando(g.hora);
-      texto.textContent = jeito(g) + (g.pedida ? '' : '. Guardada sozinha, antes de uma troca.');
+      texto.textContent = jeito(g) + (g.pedida ? '' : '. Guardada automaticamente.');
       ouvir.textContent = 'Ouvir';
       ouvir.onclick = () => { leitor.parar(); leitor.ler(EXEMPLO, null, { cfg: g }); };
       usar.textContent = emUso ? '✓ Em uso' : 'Voltar para esta'; usar.className = 'cheio'; usar.disabled = emUso;
@@ -111,6 +111,7 @@ else {
     }));
     $('semvozes').hidden = guardadas.length > 0;
   }
+  guardarVoz(!guardadas.length); // a voz em uso ao abrir o app entra na lista
   $('guardarvoz').onclick = () => {
     guardarVoz(true);
     $('guardarvoz').textContent = '✓ Guardada às ' + quando(Date.now()).slice(-5);
@@ -121,7 +122,7 @@ else {
 
   const calibragem = criarCalibragem({
     leitor,
-    aoTerminar(r) { guardarVoz(false); Object.assign(leitor.cfg, r); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
+    aoTerminar(r) { guardarVoz(false); Object.assign(leitor.cfg, r); guardarVoz(true); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
   });
   $('calibra').onclick = () => { guardarVoz(false); calibragem.comecar(); };
   $('compararvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comparar(); };
@@ -366,7 +367,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=15#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=16#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
