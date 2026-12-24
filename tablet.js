@@ -21,16 +21,26 @@ const leitor = criarLeitor({
     else if (voltarMic) { voltarMic = false; voz.comecar({ porFrase: true }); }
     avisarVoz();
   },
-  aoErro(c) { aviso(c === 'not-allowed' ? 'Toque em "Voz" para liberar o som.' : 'A voz falhou (' + c + ').'); if (c === 'not-allowed') lerTudo(false); },
+  aoErro(c) {
+    if (c !== 'not-allowed') return aviso('A voz falhou (' + c + ').');
+    // O navegador só libera o som depois de um toque: no próximo, lê a última fala.
+    aviso('Toque na tela para ligar a voz.');
+    document.addEventListener('pointerup', () => {
+      aviso('');
+      const ultima = falas.lastElementChild;
+      if (lendoTudo && ultima?.texto && !leitor.ocupado()) leitor.ler(ultima.texto, ultima);
+    }, { once: true });
+  },
 });
 function avisarVoz() { for (const c of conexoes.keys()) if (c.open) c.send({ t: 'lendo', on: falando }); }
 function lerTudo(on) {
   lendoTudo = on;
+  localStorage.lerTudo = on ? '1' : '';
   $('ler').classList.toggle('cheio', on);
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
 }
-if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = true;
+if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = true;
 else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
@@ -61,6 +71,7 @@ else {
     aoTerminar(r) { Object.assign(leitor.cfg, r); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
   });
   $('calibra').onclick = calibragem.comecar;
+  $('compararvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comparar(); };
   $('calibrarvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comecar(); };
 }
 
@@ -83,7 +94,31 @@ falas.addEventListener('scroll', () => {
 $('agora').onclick = () => { seguindo = true; descer(); };
 new ResizeObserver(() => { medida = falas.clientWidth + 'x' + falas.clientHeight; if (seguindo) descer(); }).observe(falas);
 
-function mostrar(quem, nome, id, texto, final) {
+// A conversa das últimas 24 horas fica guardada só neste aparelho, para não sumir se a página recarregar.
+const DIA = 24 * 3600 * 1000;
+let restaurando = false, chegou = 0;
+function guardarConversa() {
+  const lista = [...elementos.values()].filter((el) => el.dataset.final).slice(-MAX_FALAS).map((el) => el.dados);
+  try { localStorage.conversa = JSON.stringify(lista); } catch { try { localStorage.conversa = JSON.stringify(lista.slice(-50)); } catch {} }
+}
+function restaurarConversa() {
+  let lista = [];
+  try { lista = JSON.parse(localStorage.conversa || '[]').filter((d) => Date.now() - d.hora < DIA); } catch {}
+  restaurando = true;
+  for (const d of lista) mostrar(d.quem, d.nome, d.id, d.texto, true, d.hora);
+  restaurando = false;
+}
+// Depois de um silêncio, a fala nova pisca e o aparelho vibra, porque ele pode não estar olhando.
+function chamarAtencao(el) {
+  const quieto = Date.now() - chegou > 15000;
+  chegou = Date.now();
+  if (!quieto || restaurando) return;
+  el.classList.add('nova');
+  setTimeout(() => el.classList.remove('nova'), 3000);
+  navigator.vibrate?.([250, 120, 250]);
+}
+
+function mostrar(quem, nome, id, texto, final, hora = Date.now()) {
   const chave = quem + ':' + id;
   let el = elementos.get(chave);
   if (!el) {
@@ -100,12 +135,15 @@ function mostrar(quem, nome, id, texto, final) {
     const inicial = document.createElement('span');
     inicial.className = 'inicial'; inicial.setAttribute('aria-hidden', 'true');
     inicial.textContent = ([...nome][0] || '?').toUpperCase();
-    topo.append(inicial, document.createElement('b'), ouvir);
+    const quando = document.createElement('time');
+    quando.textContent = new Date(hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    topo.append(inicial, document.createElement('b'), quando, ouvir);
     $('vazio').hidden = true; falas.hidden = false;
     el.append(topo, document.createElement('p'));
     el.style.setProperty('--cor', corDe(quem));
     elementos.set(chave, el);
     falas.append(el);
+    if (quem !== 'tablet') chamarAtencao(el);
     if (elementos.size > MAX_FALAS) {
       const [k, velho] = elementos.entries().next().value;
       velho.remove(); elementos.delete(k);
@@ -113,19 +151,23 @@ function mostrar(quem, nome, id, texto, final) {
   }
   if (el.dataset.final) return;
   if (final) el.dataset.final = '1';
-  el.className = 'fala' + (final ? '' : ' parcial');
+  el.classList.add('fala'); el.classList.toggle('parcial', !final);
   el.querySelector('b').textContent = nome;
   el.texto = texto;
   el.querySelector('p').replaceChildren(...texto.split(/\n+/).map((t) => {
     const s = document.createElement('span'); s.textContent = t; return s;
   }));
   if (seguindo) descer();
-  if (final && lendoTudo && $('calibrar').hidden) leitor.ler(texto, el);
+  if (!final) return;
+  el.dados = { quem, nome, id, texto, hora };
+  if (restaurando) return;
+  guardarConversa();
+  if (lendoTudo && $('calibrar').hidden) leitor.ler(texto, el);
 }
 
 // ---------- conexão com os celulares ----------
 const conexoes = new Map();
-let peer, geracao = 0;
+let peer, geracao = 0, ocupada = 0;
 function estado() {
   const nomes = [...new Set([...conexoes.values()].filter((c) => c.nome).map((c) => c.nome))];
   const online = peer && peer.open;
@@ -138,7 +180,7 @@ function conectar() {
   conexoes.clear();
   const p = peer = new Peer('legenda-' + sala);
   const denovo = (ms) => setTimeout(() => { if (g === geracao) conectar(); }, ms);
-  p.on('open', () => { if (g === geracao) { aviso(''); estado(); } });
+  p.on('open', () => { if (g === geracao) { ocupada = 0; aviso(''); estado(); } });
   p.on('disconnected', () => {
     if (g !== geracao) return;
     estado();
@@ -147,7 +189,8 @@ function conectar() {
   p.on('error', (e) => {
     registrar('conexão: erro', e.type);
     if (g !== geracao) return;
-    if (e.type === 'unavailable-id') { aviso('Esta tela já está aberta em outra aba. Feche a outra. Tentando de novo…'); denovo(5000); }
+    if (e.type === 'unavailable-id') { // logo depois de recarregar é normal: o código antigo demora a ser liberado
+      if (++ocupada > 3) aviso('Esta tela já está aberta em outra aba. Feche a outra. Tentando de novo…'); denovo(5000); }
     else if (p.destroyed) denovo(5000);
   });
   p.on('connection', (c) => {
@@ -205,6 +248,7 @@ $('trocar').onclick = () => {
 $('limpar').onclick = () => {
   if (!confirm('Apagar a conversa da tela?')) return;
   leitor?.parar(); falas.replaceChildren(); elementos.clear(); seguindo = true; $('agora').hidden = true;
+  delete localStorage.conversa;
   falas.hidden = true; $('vazio').hidden = false; $('opcoes').hidden = true;
 };
 $('repete').onclick = () => {
@@ -239,11 +283,37 @@ const voz = criarVoz({
 if (!voz) $('mic').hidden = true;
 else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.comecar({ porFrase: true }); } };
 
+// ---------- botão voltar do aparelho: fecha o painel aberto em vez de sair do app ----------
+const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar'].map($);
+const algumAberto = () => paineis.some((p) => !p.hidden);
+const vigia = new MutationObserver(() => {
+  if (algumAberto()) { if (!history.state?.painel) history.pushState({ painel: true }, ''); }
+  else if (history.state?.painel) history.back();
+});
+for (const p of paineis) vigia.observe(p, { attributes: true, attributeFilter: ['hidden'] });
+addEventListener('popstate', () => {
+  if (!$('calibrar').hidden) $('csair').click();
+  if (!$('ajuste').hidden) leitor?.parar();
+  for (const p of paineis) p.hidden = true;
+});
+if (history.state?.painel) history.replaceState(null, '');
+
+// ---------- internet ----------
+const SEM_REDE = 'Sem internet. Verifique o Wi-Fi.';
+addEventListener('offline', () => aviso(SEM_REDE));
+addEventListener('online', () => { if ($('aviso').textContent === SEM_REDE) aviso(''); if (localStorage.papel === 'osni') conectar(); });
+
 // ---------- entrada ----------
-function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
+function iniciar() {
+  $('inicio').hidden = true;
+  restaurarConversa(); desenharQR(); conectar(); manterTelaLigada();
+  if (leitor && localStorage.lerTudo) lerTudo(true);
+  if (!navigator.onLine) aviso(SEM_REDE);
+  navigator.storage?.persist?.().catch(() => {}); // pede ao navegador para não apagar os ajustes
+}
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=10#registro'; };
-$('sair').onclick = () => { delete localStorage.papel; location.reload(); };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=13#registro'; };
+$('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

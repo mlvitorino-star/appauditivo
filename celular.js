@@ -141,6 +141,9 @@ function usarDitado() {
   $('pronto').onclick = limparFala;
 }
 
+addEventListener('offline', () => erro('Sem internet. O que você falar será enviado quando voltar.'));
+addEventListener('online', () => { erro(''); if (peer) conectar(); });
+
 $('digitar').onsubmit = (e) => {
   e.preventDefault();
   const texto = $('texto').value.trim();

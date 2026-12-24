@@ -8,7 +8,8 @@
 <meta name="theme-color" content="#f6f0e4">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="tema.css?v=10">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="tema.css?v=13">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -27,6 +28,13 @@ body{height:100dvh;display:flex;flex-direction:column}
 .fala .inicial{width:60px;height:60px;border-radius:50%;background:var(--cor);color:var(--fundo);font-size:32px;font-weight:700;display:grid;place-items:center;flex:none}
 .fala b{font-size:max(28px,.6em);color:var(--cor)}
 .fala header button{margin-left:auto;min-height:64px;font-size:24px}
+.fala time{font-size:22px;color:var(--suave)}
+.fala.nova{animation:piscar .5s 6 alternate}
+@keyframes piscar{to{background:var(--destaque);border-color:var(--destaque)}}
+@media(prefers-reduced-motion:reduce){.fala.nova{animation:none;border-color:var(--destaque)}}
+details{border-top:3px solid var(--linha);padding-top:14px}
+summary{font-weight:700;color:var(--acao);padding:14px 0;cursor:pointer}
+summary:focus-visible{outline:5px solid var(--destaque)}
 .fala.parcial header button{visibility:hidden}
 .fala p{font-weight:700}
 .fala.parcial p{color:var(--suave)}
@@ -51,6 +59,9 @@ footer button{min-height:96px;font-size:30px}
 #copcoes button{min-height:96px;font-size:32px;text-align:left;padding:10px 24px;opacity:1}
 #calibrarvoz{min-height:150px;font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 #calibrarvoz small{font-size:22px;font-weight:400}
+#copcoes .certo,h1.certo{background:#14713a;border-color:#14713a;color:#fff}
+#copcoes .errado,h1.errado{background:#b3261e;border-color:#b3261e;color:#fff}
+.painel h1.certo,.painel h1.errado{padding:18px 24px;border-radius:20px;text-align:center}
 #cplacar .venceu{font-weight:700}
 #csair{margin-top:20px}
 #inicio>div{min-height:100%;justify-content:center;max-width:620px}
@@ -75,7 +86,7 @@ footer button{white-space:nowrap}
 .fala{padding:0 14px 14px;margin-bottom:10px;border-radius:18px}
 .fala header{gap:10px;padding:10px 0 6px;top:-2px}
 .fala .inicial{width:42px;height:42px;font-size:23px}
-.fala b{font-size:24px}
+.fala b{font-size:24px}.fala time{font-size:17px}
 .fala header button{min-height:52px;font-size:19px;padding:6px 16px;border-radius:14px}
 #chamar{min-height:52px;font-size:18px;padding:4px 14px;border-radius:14px;gap:8px}
 #vazio{font-size:25px;padding:10px 16px;gap:14px}
@@ -130,17 +141,23 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 <section id="opcoes" class="painel" hidden><div>
   <h1>Opções</h1>
   <button id="calibrarvoz" class="cheio">Calibrar voz<small>Descubra a voz que você entende melhor</small></button>
+  <button id="compararvoz">Comparar com vozes naturais</button>
   <div class="grade">
-    <button id="ajustar">Ajustar à mão</button>
     <button id="menor">Letra menor</button>
     <button id="maior">Letra maior</button>
-    <button id="tema">Fundo escuro</button>
-    <button id="sair">Trocar quem usa</button>
-    <button id="defeito">Testes e registro</button>
-    <button id="limpar">Apagar a conversa</button>
   </div>
   <p id="amostra" style="font-size:var(--tam);font-weight:700;line-height:1.25">A letra fica assim</p>
   <button id="voltar" class="cheio">Voltar para a conversa</button>
+  <details>
+    <summary>Mais opções</summary>
+    <div class="grade">
+      <button id="tema">Fundo escuro</button>
+      <button id="ajustar">Ajustar a voz à mão</button>
+      <button id="defeito">Testes e registro</button>
+      <button id="limpar">Apagar a conversa</button>
+      <button id="sair">Trocar quem usa</button>
+    </div>
+  </details>
 </div></section>
 
 <section id="convite" class="painel" hidden><div>
@@ -159,7 +176,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <label>Quem fala <select id="qualvoz"></select></label>
   <label><span>Tom: <span id="ntom"></span></span><input id="tom" type="range" min="0.6" max="2" step="0.1"></label>
   <label><span>Velocidade: <span id="nvel"></span></span><input id="vel" type="range" min="0.5" max="1.3" step="0.05"></label>
-  <label><span>Pausa entre as palavras: <span id="npausa"></span></span><input id="pausa" type="range" min="0" max="0.9" step="0.3"></label>
+  <label><span>Pausa entre as frases: <span id="npausa"></span></span><input id="pausa" type="range" min="0" max="0.9" step="0.3"></label>
   <div class="grade"><button id="testar">Ouvir de novo</button><button id="pronto" class="cheio">Pronto</button></div>
 </div></section>
 <section id="calibrar" class="painel" hidden><div>
@@ -182,18 +199,19 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   </div>
   <div id="cfim" hidden>
     <div id="cplacar"></div>
+    <button id="cregistro" class="cheio" hidden>Ver e mandar o registro</button>
     <button id="cusar" class="cheio">Guardar esta voz</button>
     <div class="grade"><button id="camostra">Ouvir de novo</button><button id="crefazer">Refazer o teste</button></div>
   </div>
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=10"></script>
-<script src="vendor/qrcode.js?v=10"></script>
-<script src="log.js?v=10"></script>
-<script src="voz.js?v=10"></script>
-<script src="leitor.js?v=10"></script>
-<script src="calibrar.js?v=10"></script>
-<script src="tablet.js?v=10"></script>
+<script src="vendor/peerjs.min.js?v=13"></script>
+<script src="vendor/qrcode.js?v=13"></script>
+<script src="log.js?v=13"></script>
+<script src="voz.js?v=13"></script>
+<script src="leitor.js?v=13"></script>
+<script src="calibrar.js?v=13"></script>
+<script src="tablet.js?v=13"></script>
 </body>
 </html>
