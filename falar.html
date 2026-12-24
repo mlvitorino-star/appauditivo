@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AppAuditivo: falar</title>
+<link rel="stylesheet" href="tema.css">
+<style>
+body{min-height:100dvh;font-size:19px}
+main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:32px}
+p{line-height:1.4}
+button,input{font-size:20px;min-height:58px;border-radius:16px;padding:0 18px}
+input{font-family:inherit;background:var(--cartao);color:var(--texto);border:3px solid var(--linha);width:100%;min-width:0}
+#estado{color:var(--perigo);font-weight:700}
+#estado.ok{color:var(--ok)}
+#previa{flex:1 1 0;min-height:90px;overflow-y:auto;white-space:pre-line;font-size:27px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;background:var(--cartao);border:3px solid var(--linha);border-radius:20px;padding:18px}
+#previa:empty::before{content:"O que você falar aparece aqui e na outra tela.";color:var(--suave);font-weight:400;font-size:20px}
+#envio{min-height:1.4em;color:var(--suave)}
+#segurar{height:clamp(110px,24dvh,180px);flex:none;border-radius:28px;font-size:29px;background:var(--acao);color:var(--sobre);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#segurar.on{background:#a3241c;border-color:#a3241c;color:#fff}
+#repete{background:var(--destaque);color:#1a1a1a;font-size:26px;font-weight:700;padding:16px 18px;border-radius:16px}
+#erro{background:var(--perigo);color:var(--fundo);padding:14px;border-radius:16px}
+form{display:flex;gap:10px}
+#entrada{flex-direction:column;gap:18px;margin:auto 0}
+</style>
+</head>
+<body>
+<main>
+  <div id="erro" role="alert" hidden></div>
+  <form id="entrada">
+    <h1>Qual é o seu nome?</h1>
+    <p>Ele aparece na tela junto com o que você falar.</p>
+    <input id="nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome" required>
+    <button class="cheio">Entrar</button>
+    <p>A voz é convertida em texto pelo serviço do navegador, pela internet.</p>
+  </form>
+  <section id="conversa" hidden style="display:contents">
+    <p id="estado" role="status">Conectando…</p>
+    <div id="repete" role="alert" hidden>Repete, por favor!</div>
+    <div id="previa"></div>
+    <p id="envio"></p>
+    <button id="segurar">Segure para falar</button>
+    <button id="livre">Mãos livres</button>
+    <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
+  </section>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script src="voz.js"></script>
+<script src="celular.js"></script>
+</body>
+</html>

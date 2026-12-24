@@ -1,0 +1,101 @@
+// Teste de voz por comparação: toca duas opções, a pessoa diz qual entendeu melhor, e a vencedora
+// enfrenta a próxima. Afina primeiro quem fala, depois o tom e por fim a velocidade.
+const FRASES_TESTE = [
+  'A farmácia fecha às seis horas.', 'O café já está na mesa.', 'Amanhã vai chover bastante.',
+  'Sua consulta é na sexta-feira.', 'O cachorro dormiu no sofá.', 'Vamos passear depois do almoço.',
+  'A chave ficou em cima da geladeira.', 'O filme começa às oito.', 'Trouxe pão quente da padaria.',
+  'Sua neta ligou hoje cedo.', 'Fecha a janela, por favor.', 'O ônibus passa às dez e quinze.',
+  'Comprei laranja e mamão na feira.', 'O remédio é depois do jantar.', 'Hoje faz muito calor na rua.',
+  'A visita chega no sábado.',
+];
+const INICIO = { tom: 1.2, vel: 0.85 }; // ponto de partida: voz um pouco aguda e pausada
+const LIMITES = { tom: [0.7, 2], vel: [0.6, 1.2] };
+
+// Gera os desafios; recebe de volta true quando o desafiante venceu.
+function* desafios(vozes, inicio) {
+  let melhor = { ...inicio };
+  for (const v of vozes) {
+    if (v === melhor.voz) continue;
+    const novo = { ...melhor, voz: v };
+    if (yield [melhor, novo]) melhor = novo;
+  }
+  for (const [k, passos] of [['tom', [0.3, 0.15]], ['vel', [0.15]]]) {
+    for (const passo of passos) {
+      for (const sentido of [1, -1]) {
+        let ganhou = false;
+        for (let i = 0; i < 2; i++) {
+          const x = Math.round((melhor[k] + sentido * passo) * 100) / 100;
+          if (x < LIMITES[k][0] || x > LIMITES[k][1]) break;
+          const novo = { ...melhor, [k]: x };
+          if (!(yield [melhor, novo])) break;
+          melhor = novo; ganhou = true;
+        }
+        if (ganhou) break;
+      }
+    }
+  }
+  return melhor;
+}
+
+function criarCalibragem({ leitor, aoTerminar }) {
+  const $ = (id) => document.getElementById(id);
+  let passo, par, frase, rodada, ordem, resultado;
+  const marcar = (n) => { $('c1').classList.toggle('cheio', n === 1); $('c2').classList.toggle('cheio', n === 2); };
+  const liberar = (on) => { for (const b of ['c1', 'c2', 'cigual']) $(b).disabled = !on; };
+
+  function tocar() {
+    leitor.parar(); liberar(false); marcar(0);
+    $('cdica').textContent = 'Escute as duas vozes…';
+    leitor.ler(frase, null, { cfg: par[0], inicio: () => marcar(1), fim: () => {
+      marcar(0);
+      setTimeout(() => {
+        if ($('calibrar').hidden || resultado) return;
+        leitor.ler(frase, null, { cfg: par[1], inicio: () => marcar(2), fim: () => {
+          marcar(0); liberar(true); $('cdica').textContent = 'Toque na que você entendeu melhor.';
+        } });
+      }, 700);
+    } });
+  }
+  function rodar(venceu) {
+    const r = passo.next(venceu);
+    if (r.done) {
+      resultado = r.value;
+      $('ctitulo').textContent = 'Pronto! Esta é a sua voz.';
+      $('cdica').textContent = 'Se gostar, é só guardar.';
+      $('cteste').hidden = true; $('cfim').hidden = false;
+      return amostra();
+    }
+    rodada++;
+    // A ordem é sorteada, porque a segunda vez que se ouve uma frase é sempre mais fácil.
+    ordem = Math.random() < 0.5;
+    par = ordem ? r.value : [r.value[1], r.value[0]];
+    frase = frases[(rodada - 1) % frases.length];
+    $('ctitulo').textContent = 'Qual você entendeu melhor?';
+    $('cnum').textContent = 'Comparação ' + rodada;
+    tocar();
+  }
+  let frases = [];
+  const amostra = () => { leitor.parar(); leitor.ler('Oi! O almoço fica pronto daqui a pouco.', null, { cfg: resultado }); };
+  // "Iguais" mantém a voz atual.
+  const escolher = (n) => rodar(n !== 0 && (n === 2) === ordem);
+  function comecar() {
+    const nomes = leitor.vozes();
+    const clara = (v) => /maria|francisca|luciana|female|feminin|google/i.test(v.name) ? 0 : 1;
+    nomes.sort((a, b) => clara(a) - clara(b));
+    const uris = nomes.slice(0, 4).map((v) => v.voiceURI);
+    frases = FRASES_TESTE.map((f) => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    passo = desafios(uris, { voz: uris[0] || '', ...INICIO });
+    rodada = 0; resultado = null;
+    $('cteste').hidden = false; $('cfim').hidden = true; $('calibrar').hidden = false;
+    rodar();
+  }
+  $('c1').onclick = () => escolher(1);
+  $('c2').onclick = () => escolher(2);
+  $('cigual').onclick = () => escolher(0);
+  $('cdenovo').onclick = tocar;
+  $('camostra').onclick = amostra;
+  $('crefazer').onclick = comecar;
+  $('csair').onclick = () => { leitor.parar(); $('calibrar').hidden = true; };
+  $('cusar').onclick = () => { leitor.parar(); $('calibrar').hidden = true; aoTerminar(resultado); };
+  return { comecar };
+}

@@ -1,0 +1,67 @@
+// Reconhecimento de voz do navegador, compartilhado pelo tablet e pelos celulares.
+// Usa sessões curtas (continuous=false) porque no Android o modo contínuo repete palavras.
+function criarVoz({ aoTexto, aoErro, aoEstado }) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  let querendo = false, porFrase = false, rec = null;
+  let id = null, pronto = '', atual = '';
+
+  const junta = () => (pronto + '\n' + atual).trim(); // cada pausa vira uma linha nova
+  function fecha() {
+    const t = junta();
+    if (t) aoTexto({ id, texto: t, final: true });
+    id = null; pronto = ''; atual = '';
+  }
+  function sessao() {
+    if (!id) id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    rec = new SR();
+    rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    let falhou = false;
+    rec.onresult = (e) => {
+      atual = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      if (junta()) aoTexto({ id, texto: junta(), final: false });
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'no-speech' || e.error === 'aborted') return;
+      falhou = true; querendo = false; aoErro(e.error);
+    };
+    rec.onend = () => {
+      rec = null;
+      pronto = junta(); atual = '';
+      if (!querendo || porFrase) fecha();
+      if (querendo && !falhou) setTimeout(() => {
+        if (querendo && !rec) sessao(); else if (!querendo && !rec) fecha();
+      }, 150);
+      else aoEstado(false);
+    };
+    try { rec.start(); } catch (err) { rec = null; querendo = false; aoErro(String(err.name || err)); aoEstado(false); }
+  }
+  return {
+    // porFrase: cada pausa vira uma mensagem (mãos livres). Sem isso, tudo vira uma só até parar.
+    comecar(opcoes = {}) {
+      if (querendo) return;
+      querendo = true; porFrase = !!opcoes.porFrase; aoEstado(true);
+      if (!rec) sessao();
+    },
+    parar() {
+      if (!querendo) return;
+      querendo = false; aoEstado(false);
+      if (rec) rec.stop(); else fecha();
+    },
+  };
+}
+const ERROS_VOZ = {
+  'not-allowed': 'O microfone está bloqueado. Libere nas permissões do navegador.',
+  'service-not-allowed': 'Este navegador não permite reconhecer voz. Use o Chrome.',
+  'audio-capture': 'Nenhum microfone encontrado.',
+  'network': 'Sem conexão com o serviço de voz. Verifique a internet.',
+  'language-not-supported': 'O português não está disponível neste navegador.',
+};
+const textoErroVoz = (c) => ERROS_VOZ[c] || 'O microfone falhou (' + c + '). Tente de novo.';
+
+async function manterTelaLigada() {
+  const pede = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pede(); });
+  document.addEventListener('pointerdown', pede, { once: true });
+  pede();
+}
