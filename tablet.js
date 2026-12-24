@@ -35,8 +35,9 @@ else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
   const mostrarCfg = () => {
-    $('tom').value = leitor.cfg.tom; $('vel').value = leitor.cfg.vel;
+    $('tom').value = leitor.cfg.tom; $('vel').value = leitor.cfg.vel; $('pausa').value = leitor.cfg.pausa;
     $('ntom').textContent = Number(leitor.cfg.tom).toFixed(1); $('nvel').textContent = Math.round(leitor.cfg.vel * 100) + '%';
+    $('npausa').textContent = Number(leitor.cfg.pausa) ? Number(leitor.cfg.pausa).toFixed(1).replace('.', ',') + ' s' : 'sem pausa';
     leitor.salvar();
   };
   const listar = () => {
@@ -51,7 +52,7 @@ else {
   $('pronto').onclick = () => { leitor.parar(); $('ajuste').hidden = true; };
   $('testar').onclick = exemplo;
   $('qualvoz').onchange = () => { leitor.cfg.voz = $('qualvoz').value; mostrarCfg(); exemplo(); };
-  for (const k of ['tom', 'vel']) {
+  for (const k of ['tom', 'vel', 'pausa']) {
     $(k).oninput = () => { leitor.cfg[k] = Number($(k).value); mostrarCfg(); };
     $(k).onchange = exemplo;
   }
@@ -241,7 +242,7 @@ else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.
 function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=7#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=8#registro'; };
 $('sair').onclick = () => { delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

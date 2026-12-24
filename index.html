@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f6f0e4">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="tema.css?v=7">
+<link rel="stylesheet" href="tema.css?v=8">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -152,6 +152,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <label>Quem fala <select id="qualvoz"></select></label>
   <label><span>Tom: <span id="ntom"></span></span><input id="tom" type="range" min="0.6" max="2" step="0.1"></label>
   <label><span>Velocidade: <span id="nvel"></span></span><input id="vel" type="range" min="0.5" max="1.3" step="0.05"></label>
+  <label><span>Pausa entre as palavras: <span id="npausa"></span></span><input id="pausa" type="range" min="0" max="1.2" step="0.1"></label>
   <div class="grade"><button id="testar">Ouvir de novo</button><button id="pronto" class="cheio">Pronto</button></div>
 </div></section>
 <section id="calibrar" class="painel" hidden><div>
@@ -161,7 +162,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <div id="cteste">
     <div class="grade"><button id="c1">Primeira voz</button><button id="c2">Segunda voz</button></div>
     <div class="grade"><button id="cigual">As duas iguais</button><button id="cnenhuma">Não entendi nenhuma</button></div>
-    <button id="cdenovo">Ouvir de novo</button>
+    <div class="grade"><button id="cdenovo">Ouvir de novo</button><button id="cparar">Já está bom assim</button></div>
   </div>
   <div id="cfim" hidden>
     <button id="cusar" class="cheio">Guardar esta voz</button>
@@ -170,12 +171,12 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Sair do teste</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=7"></script>
-<script src="vendor/qrcode.js?v=7"></script>
-<script src="log.js?v=7"></script>
-<script src="voz.js?v=7"></script>
-<script src="leitor.js?v=7"></script>
-<script src="calibrar.js?v=7"></script>
-<script src="tablet.js?v=7"></script>
+<script src="vendor/peerjs.min.js?v=8"></script>
+<script src="vendor/qrcode.js?v=8"></script>
+<script src="log.js?v=8"></script>
+<script src="voz.js?v=8"></script>
+<script src="leitor.js?v=8"></script>
+<script src="calibrar.js?v=8"></script>
+<script src="tablet.js?v=8"></script>
 </body>
 </html>

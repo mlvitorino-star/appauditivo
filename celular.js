@@ -99,23 +99,40 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && voz
 const PAUSA = 3000;
 let enviado = 0, idFala = null, relogio = 0;
 const novo = () => $('fala').value.slice(enviado).trim();
+// O ditado não avisa as pausas: um intervalo sem palavras novas vira quebra de linha.
+// Conta palavras, e não letras, porque o ditado corrige o texto que já escreveu.
+const RESPIRO = 1200;
+let cortes = [], palavras = 0, ultima = 0, tamanho = 0;
+function notarPausa() {
+  const n = novo() ? novo().split(/\s+/).length : 0, total = $('fala').value.length;
+  const ditado = total - tamanho > 1; // digitando à mão entra uma letra por vez
+  if (n > palavras) {
+    if (palavras && ditado && Date.now() - ultima > RESPIRO) cortes.push(palavras);
+    ultima = Date.now();
+  }
+  palavras = n; tamanho = total;
+  cortes = cortes.filter((c) => c < n);
+}
+const comPausas = () => cortes.length ? novo().split(/\s+/).map((w, i) => (i ? (cortes.includes(i) ? '\n' : ' ') : '') + w).join('') : novo();
 function mudouFala() {
   const total = $('fala').value.length;
   if (total < enviado) enviado = total; // a pessoa apagou o que já tinha ido
   clearTimeout(relogio);
+  notarPausa();
   if (!novo() && !idFala) return;
   if (!idFala) { idFala = 't' + Date.now().toString(36); registrar('ditado: começou'); }
-  if (novo()) enviar({ id: idFala, texto: novo(), final: false });
+  if (novo()) enviar({ id: idFala, texto: comPausas(), final: false });
   relogio = setTimeout(fecharFala, PAUSA);
 }
 function fecharFala() {
   clearTimeout(relogio);
-  const texto = novo();
+  const texto = comPausas();
   if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', texto.length + 'letras'); }
   if (texto) idFala = null;
   enviado = $('fala').value.length;
+  cortes = []; palavras = 0;
 }
-function limparFala() { fecharFala(); $('fala').value = ''; enviado = 0; }
+function limparFala() { fecharFala(); $('fala').value = ''; enviado = tamanho = 0; }
 function usarDitado() {
   for (const id of ['segurar', 'livre', 'digitar', 'previa', 'defeito']) $(id).hidden = true;
   $('ditado').hidden = $('pronto').hidden = false;

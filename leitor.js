@@ -3,7 +3,7 @@
 function criarLeitor({ aoFalar, aoErro }) {
   const s = window.speechSynthesis;
   if (!s) return null;
-  const cfg = Object.assign({ voz: '', tom: 1.2, vel: 0.85 }, JSON.parse(localStorage.leitor || '{}'));
+  const cfg = Object.assign({ voz: '', tom: 1, vel: 0.85, pausa: 0.3 }, JSON.parse(localStorage.leitor || '{}'));
   const fila = [];
   let atual = null, guarda = 0;
   const vozes = () => s.getVoices().filter((v) => /^pt[-_]BR/i.test(v.lang));
@@ -19,6 +19,21 @@ function criarLeitor({ aoFalar, aoErro }) {
     if (p) saida.push(p);
     return saida.filter(Boolean);
   }
+  // Divide a frase em grupos curtos que fazem sentido juntos ("A farmácia fecha | às seis horas").
+  const LIGA = /^(a|o|as|os|um|uma|de|da|do|das|dos|em|no|na|nos|nas|ao|à|às|aos|para|pra|pro|por|pelo|pela|com|sem|e|ou|que|se|mas|porque|quando|depois|antes|até)$/i;
+  const COMECA = /^(de|da|do|das|dos|em|no|na|nos|nas|ao|à|às|aos|para|pra|pro|por|pelo|pela|com|sem|e|ou|que|se|mas|porque|quando|depois|antes|até)$/i;
+  function grupos(t) {
+    const saida = [];
+    let g = [];
+    for (const w of t.split(' ')) {
+      const solto = g.length && LIGA.test(g[g.length - 1]); // não termina um grupo em "de", "a", "que"...
+      if (!solto && ((g.length >= 2 && COMECA.test(w)) || g.length >= 4)) { saida.push(g.join(' ')); g = []; }
+      g.push(w);
+      if (/[,;:]$/.test(w)) { saida.push(g.join(' ')); g = []; }
+    }
+    if (g.length) saida.push(g.join(' '));
+    return saida;
+  }
   function proximo() {
     clearTimeout(guarda);
     const antes = atual;
@@ -32,7 +47,12 @@ function criarLeitor({ aoFalar, aoErro }) {
     const v = vozes().find((x) => x.voiceURI === c.voz);
     if (v) u.voice = v;
     const eu = atual;
-    const fim = () => { if (atual === eu) { proximo(); eu.fim?.(); } };
+    const segue = () => { if (atual === eu) { proximo(); eu.fim?.(); } };
+    const fim = () => {
+      if (atual !== eu) return;
+      clearTimeout(guarda);
+      if (eu.pausa && fila.length) guarda = setTimeout(segue, eu.pausa * 1000); else segue();
+    };
     u.onend = fim;
     u.onerror = (e) => {
       if (atual !== eu) return;
@@ -47,8 +67,9 @@ function criarLeitor({ aoFalar, aoErro }) {
     salvar() { localStorage.leitor = JSON.stringify(cfg); },
     // opc: cfg (só para esta frase), inicio e fim (avisos; fim não é chamado se for interrompida)
     ler(texto, el = null, opc = {}) {
-      const ps = partes(texto);
-      ps.forEach((p, i) => fila.push({ texto: p, el, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
+      const pausa = Number((opc.cfg || cfg).pausa) || 0;
+      const ps = pausa ? partes(texto).flatMap(grupos) : partes(texto);
+      ps.forEach((p, i) => fila.push({ texto: p, el, pausa, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
       if (!atual) proximo();
     },
     parar() { fila.length = 0; if (atual) { s.cancel(); proximo(); } },
