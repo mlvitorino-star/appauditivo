@@ -1,0 +1,33 @@
+// Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
+const VERSAO = 4;
+const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
+let gravarDepois = 0;
+function registrar(evento, extra = '') {
+  const d = new Date();
+  registro.push(d.toLocaleTimeString('pt-BR') + '.' + String(d.getMilliseconds()).padStart(3, '0') + ' ' + evento + (extra === '' ? '' : ' ' + extra));
+  if (registro.length > 400) registro.splice(0, registro.length - 400);
+  clearTimeout(gravarDepois);
+  gravarDepois = setTimeout(gravarRegistro, 300);
+}
+function gravarRegistro() { try { localStorage.registro = JSON.stringify(registro); } catch {} }
+addEventListener('pagehide', gravarRegistro);
+addEventListener('error', (e) => registrar('ERRO', e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + e.lineno));
+addEventListener('unhandledrejection', (e) => registrar('ERRO promessa', String(e.reason && e.reason.name || e.reason)));
+
+// Anota todos os eventos de um reconhecedor. Devolve a função que diz há quantos ms ele começou.
+function vigiarVoz(rec, nome) {
+  const t0 = Date.now();
+  const ms = () => '+' + (Date.now() - t0) + 'ms';
+  for (const ev of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'nomatch', 'end'])
+    rec.addEventListener?.(ev, () => registrar(nome + ' ' + ev, ms()));
+  rec.addEventListener?.('error', (e) => registrar(nome + ' error', ms() + ' ' + e.error + ' ' + (e.message || '')));
+  rec.addEventListener?.('result', (e) => registrar(nome + ' result', ms() + ' ' +
+    Array.from(e.results, (r) => (r.isFinal ? 'final:' : 'parcial:') + r[0].transcript.length + 'letras').join(',')));
+}
+function dadosAparelho() {
+  return [
+    'AppAuditivo v' + VERSAO, new Date().toString(), navigator.userAgent,
+    'idioma=' + navigator.language + ' online=' + navigator.onLine + ' atalho=' + matchMedia('(display-mode: standalone)').matches,
+    'SpeechRecognition=' + !!window.SpeechRecognition + ' webkit=' + !!window.webkitSpeechRecognition + ' microfone=' + !!navigator.mediaDevices?.getUserMedia,
+  ].join('\n');
+}

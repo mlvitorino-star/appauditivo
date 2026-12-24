@@ -19,11 +19,14 @@ function conectar() {
   if (peer) peer.destroy();
   con = null; estado();
   const p = peer = new Peer();
+  registrar('conexão: tentativa', t);
+  p.on('error', (e) => registrar('conexão: erro', e.type));
   p.on('open', () => {
     if (t !== tentativa) return;
     const c = con = p.connect('legenda-' + sala, { reliable: true });
     c.on('open', () => {
       if (t !== tentativa) return;
+      registrar('conexão: pronta');
       visto = Date.now(); estado();
       c.send({ t: 'oi', nome });
       for (const m of pendentes.values()) c.send(m);
@@ -110,7 +113,7 @@ $('entrada').onsubmit = async (e) => {
     return;
   }
   // Pede o microfone agora, para o aviso de permissão não atrapalhar o "segure para falar".
-  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
-  catch { erro(textoErroVoz('not-allowed')); }
+  try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); registrar('permissão: ok'); }
+  catch (e) { registrar('permissão: negada', e.name); erro(textoErroVoz('not-allowed')); }
 };
 if (!sala) { $('entrada').hidden = true; $('semsala').hidden = false; }

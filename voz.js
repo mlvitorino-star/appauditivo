@@ -3,13 +3,15 @@
 function criarVoz({ aoTexto, aoErro, aoEstado }) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
-  let querendo = false, porFrase = false, rec = null;
+  let falhouAgora = false, querendo = false, porFrase = false, rec = null;
   let id = null, pronto = '', atual = '';
 
   const junta = () => (pronto + '\n' + atual).trim(); // cada pausa vira uma linha nova
   function fecha() {
     const t = junta();
+    registrar('frase pronta', t.length + 'letras');
     if (t) aoTexto({ id, texto: t, final: true });
+    else if (!porFrase && !falhouAgora) aoErro('vazio');
     id = null; pronto = ''; atual = '';
   }
   function sessao() {
@@ -17,13 +19,15 @@ function criarVoz({ aoTexto, aoErro, aoEstado }) {
     rec = new SR();
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     let falhou = false;
+    falhouAgora = false;
+    vigiarVoz(rec, 'voz');
     rec.onresult = (e) => {
       atual = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       if (junta()) aoTexto({ id, texto: junta(), final: false });
     };
     rec.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
-      falhou = true; querendo = false; aoErro(e.error);
+      falhou = falhouAgora = true; querendo = false; aoErro(e.error);
     };
     rec.onend = () => {
       rec = null;
@@ -34,23 +38,28 @@ function criarVoz({ aoTexto, aoErro, aoEstado }) {
       }, 150);
       else aoEstado(false);
     };
-    try { rec.start(); } catch (err) { rec = null; querendo = false; aoErro(String(err.name || err)); aoEstado(false); }
+    try { rec.start(); } catch (err) {
+      registrar('start falhou', String(err.name || err));
+      rec = null; querendo = false; aoErro(String(err.name || err)); aoEstado(false); }
   }
   return {
     // porFrase: cada pausa vira uma mensagem (mãos livres). Sem isso, tudo vira uma só até parar.
     comecar(opcoes = {}) {
       if (querendo) return;
+      registrar('botão: começar', opcoes.porFrase ? 'mãos livres' : 'segurar');
       querendo = true; porFrase = !!opcoes.porFrase; aoEstado(true);
       if (!rec) sessao();
     },
     parar() {
       if (!querendo) return;
+      registrar('botão: parar');
       querendo = false; aoEstado(false);
       if (rec) rec.stop(); else fecha();
     },
   };
 }
 const ERROS_VOZ = {
+  'vazio': 'Não entendi nenhuma palavra. Segure, espere um instante e fale de novo.',
   'not-allowed': 'O microfone está bloqueado. Libere nas permissões do navegador.',
   'service-not-allowed': 'Este navegador não permite reconhecer voz. Use o Chrome.',
   'audio-capture': 'Nenhum microfone encontrado.',

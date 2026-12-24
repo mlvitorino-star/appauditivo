@@ -143,6 +143,7 @@ function conectar() {
     setTimeout(() => { if (g === geracao && !p.destroyed && p.disconnected) p.reconnect(); }, 3000);
   });
   p.on('error', (e) => {
+    registrar('conexão: erro', e.type);
     if (g !== geracao) return;
     if (e.type === 'unavailable-id') { aviso('Esta tela já está aberta em outra aba. Feche a outra. Tentando de novo…'); denovo(5000); }
     else if (p.destroyed) denovo(5000);
@@ -240,6 +241,7 @@ else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.
 function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
+$('defeito').onclick = () => { location.href = 'diagnostico.html'; };
 $('sair').onclick = () => { delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
