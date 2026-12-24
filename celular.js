@@ -54,7 +54,7 @@ function envio() { $('envio').textContent = pendentes.size ? 'Enviando…' : '�
 function enviar(m) {
   const msg = { t: 'fala', quem, nome, ...m };
   if (m.final) { pendentes.set(m.id, msg); envio(); } else $('envio').textContent = '';
-  $('previa').textContent = m.texto;
+  $('previa').textContent = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
   $('previa').scrollTop = $('previa').scrollHeight;
   if (conectado()) con.send(msg);
 }
@@ -101,19 +101,20 @@ let enviado = 0, idFala = null, relogio = 0;
 const novo = () => $('fala').value.slice(enviado).trim();
 // O ditado não avisa as pausas: um intervalo sem palavras novas vira quebra de linha.
 // Conta palavras, e não letras, porque o ditado corrige o texto que já escreveu.
-const RESPIRO = 1200;
-let cortes = [], palavras = 0, ultima = 0, tamanho = 0;
+const RESPIRO = 1200, SOPRO = 800; // pausa longa: linha nova; curta: vírgula (ver pontuar.js)
+let cortes = new Map(), palavras = 0, ultima = 0, tamanho = 0;
 function notarPausa() {
   const n = novo() ? novo().split(/\s+/).length : 0, total = $('fala').value.length;
   const ditado = total - tamanho > 1; // digitando à mão entra uma letra por vez
   if (n > palavras) {
-    if (palavras && ditado && Date.now() - ultima > RESPIRO) cortes.push(palavras);
+    const parou = Date.now() - ultima;
+    if (palavras && ditado && parou > SOPRO) cortes.set(palavras, parou > RESPIRO ? '\n' : '\t');
     ultima = Date.now();
   }
   palavras = n; tamanho = total;
-  cortes = cortes.filter((c) => c < n);
+  for (const c of cortes.keys()) if (c >= n) cortes.delete(c);
 }
-const comPausas = () => cortes.length ? novo().split(/\s+/).map((w, i) => (i ? (cortes.includes(i) ? '\n' : ' ') : '') + w).join('') : novo();
+const comPausas = () => cortes.size ? novo().split(/\s+/).map((w, i) => (i ? (cortes.get(i) || ' ') : '') + w).join('') : novo();
 function mudouFala() {
   const total = $('fala').value.length;
   if (total < enviado) enviado = total; // a pessoa apagou o que já tinha ido
@@ -130,11 +131,11 @@ function fecharFala() {
   if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', texto.length + 'letras'); }
   if (texto) idFala = null;
   enviado = $('fala').value.length;
-  cortes = []; palavras = 0;
+  cortes = new Map(); palavras = 0;
 }
 function limparFala() { fecharFala(); $('fala').value = ''; enviado = tamanho = 0; }
 function usarDitado() {
-  for (const id of ['segurar', 'livre', 'digitar', 'previa', 'defeito']) $(id).hidden = true;
+  for (const id of ['segurar', 'livre', 'digitar', 'defeito']) $(id).hidden = true;
   $('ditado').hidden = $('pronto').hidden = false;
   $('fala').oninput = mudouFala;
   $('fala').onblur = limparFala;

@@ -9,8 +9,12 @@ const ABERTA = listaDe('o a os as um uma uns umas de do da dos das em no na nos 
 // Começos que completam a frase anterior: uma pausa antes deles foi só hesitação.
 const CONTINUA = listaDe('de do da dos das em no na nos nas ao à aos às por pelo pela para pra pro com sem sobre até');
 const IDEIA = listaDe('eu você vocês ele ela eles elas nós vou vamos olha oi quer qual cadê será obrigado obrigada tchau'); // frase nova
-const LIGACAO = { mas: 3, porque: 3, então: 4, e: 5, quando: 5, se: 5 }; // vírgula, depois de tantas palavras
-const PERGUNTA = /^(qual|quais|cadê|quer|você quer|vocês querem|será que|que horas|por que)( |$)|^(oi|olá|bom dia|boa tarde|boa noite)(,| ).*tudo (bem|bom)$/i;
+const LIGACAO = { mas: 2, porque: 3, então: 3, aí: 4, depois: 4, quando: 5, se: 5 }; // vírgula, depois de tantas palavras
+const CHAMADO = listaDe('pai papai vô vovô osni'); // quem está ouvindo: "obrigado, pai"
+const RESPOSTA = listaDe('sim não claro olha ah bom certo'); // "sim, eu vou"
+const PEDIDO = listaDe('me liga avisa vem traz pega fala'); // "quando chegar, me liga"
+const CUMPRIMENTO = /^(oi|olá|bom|boa)$/;
+const PERGUNTA = /^(qual|quais|cadê|quer|você quer|vocês querem|será que|que horas|por que)( |$)|^(oi|olá|bom dia|boa tarde|boa noite)(,| ).*tudo (bem|bom)( com .*|, \S+)?$|, né$/i;
 const limpa = (w) => (w || '').toLowerCase().replace(/[^\p{L}]/gu, '');
 
 function pontuarTrecho(t) {
@@ -19,21 +23,29 @@ function pontuarTrecho(t) {
   const virgula = () => { if (!/,$/.test(g[g.length - 1])) g[g.length - 1] += ','; desde = g.length; };
   const fecha = () => { if (g.length) frases.push(g.join(' ')); g = []; desde = 0; };
   w.forEach((palavra, i) => {
-    const p = limpa(palavra), antes = limpa(w[i - 1]), n = g.length - desde, resta = w.length - i;
-    const agente = p === 'a' && limpa(w[i + 1]) === 'gente';
+    const p = limpa(palavra), antes = limpa(w[i - 1]), depois = limpa(w[i + 1]), n = g.length - desde, resta = w.length - i;
+    const inicio = limpa(g[desde]), primeira = limpa(g[0]);
     const eDepois = /^(depois|aí|então)$/.test(antes) && limpa(w[i - 2]) === 'e'; // "e depois eu passo" anda junto
-    if (n && !PRENDE.has(antes) && !eDepois && resta > 1) {
-      const condicao = /^(quando|se)$/.test(limpa(g[desde])) && n >= 3;
-      const nova = IDEIA.has(p) || agente;
-      const saudacao = p === 'tudo' && /^(oi|olá|bom|boa)$/.test(limpa(g[0])) && /^(bem|bom)$/.test(limpa(w[i + 1]));
-      const oi = nova && n <= 3 && /^(oi|olá|olha)$/.test(limpa(g[desde]));
-      // "banana, laranja e uva" não leva vírgula; "fui lá, e ele não estava" leva.
-      const depois = limpa(w[i + 1]), ligou = p === 'e' ? (n >= 3 && (IDEIA.has(depois) || /^(depois|aí)$/.test(depois))) || (n >= 5 && /^(o|a)$/.test(depois)) : n >= LIGACAO[p];
-      if (saudacao || oi || (nova && condicao) || ligou) virgula();
-      else if (nova && n >= 4) fecha();
+    if (n && g.length === 1 && (CHAMADO.has(antes) || (RESPOSTA.has(antes) && (IDEIA.has(p) || CHAMADO.has(p))))) virgula();
+    else if (n && !PRENDE.has(antes) && !eDepois) {
+      const nova = IDEIA.has(p) || (p === 'a' && depois === 'gente');
+      const porfavor = p === 'por' && depois === 'favor';
+      if ((CHAMADO.has(p) && resta === 1) || (p === 'né' && resta === 1) || (porfavor && resta === 2)) virgula();
+      else if (resta > 1) {
+        const condicao = /^(quando|se)$/.test(inicio) && n >= 3 && (nova || PEDIDO.has(p));
+        const saudacao = p === 'tudo' && /^(bem|bom)$/.test(depois) && CUMPRIMENTO.test(primeira);
+        const oi = nova && n <= 3 && /^(oi|olá|olha)$/.test(inicio);
+        const depoisDoChamado = nova && CHAMADO.has(antes) && n <= 3;
+        // "banana, laranja e uva" não leva vírgula; "fui lá, e ele não estava" leva. "Passo aí para te ver" não.
+        const ligou = p === 'e' ? (n >= 3 && (IDEIA.has(depois) || /^(depois|aí)$/.test(depois))) || (n >= 5 && /^(o|a)$/.test(depois))
+          : /^(aí|depois)$/.test(p) && IDEIA.has(depois) ? n >= 2 : n >= LIGACAO[p] && !(/^(aí|depois)$/.test(p) && CONTINUA.has(depois));
+        if (saudacao || oi || depoisDoChamado || condicao || ligou) virgula();
+        else if (nova && n >= 4) fecha();
+      }
     }
     g.push(palavra);
-    if (antes === 'tudo' && /^(oi|olá|bom|boa)$/.test(limpa(g[0])) && /^(bem|bom)$/.test(p) && resta > 2) fecha();
+    if (/[,;:]$/.test(palavra)) desde = g.length;
+    if (antes === 'tudo' && /^(bem|bom)$/.test(p) && CUMPRIMENTO.test(primeira) && resta > 1 && !CONTINUA.has(depois) && !CHAMADO.has(depois)) fecha();
   });
   fecha();
   return frases;
@@ -43,6 +55,9 @@ const FALADOS = [[/ ponto de interrogação(?= |$)/gi, '?'], [/ ponto de exclama
 function pontuar(texto) {
   for (const [dito, sinal] of FALADOS) texto = texto.replace(dito, sinal);
   texto = texto.replace(/([.!?]) (\p{Ll})/gu, (_, s, l) => s + ' ' + l.toUpperCase());
+  // Pausa curta de quem fala (tabulação): vírgula, menos onde ela partiria uma expressão.
+  texto = texto.replace(/(\S+) *\t\s*(?=(\S+))/g, (_, a, b) =>
+    a + (/[.!?…,;:]$/.test(a) || PRENDE.has(limpa(a)) || CONTINUA.has(limpa(b)) || /^(e|ou|que)$/.test(limpa(b)) ? ' ' : ', '));
   const linhas = [];
   for (const l of texto.split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
     const ant = linhas[linhas.length - 1], primeira = limpa(l.split(' ')[0]);
@@ -52,10 +67,14 @@ function pontuar(texto) {
     }
     linhas.push(l);
   }
-  return linhas.flatMap((l) => (/[.!?…,;:](\s|$)/.test(l) && !/^[^,]*, (e|mas|porque|então) [^.!?…;:,]*$/i.test(l) ? [l] : pontuarTrecho(l)))
-    .map((f) => {
+  return linhas.flatMap((l) => (/[.!?…](\s|$)/.test(l) ? [l] : pontuarTrecho(l)))
+    .map((f, i, todas) => {
       f = f[0].toUpperCase() + f.slice(1);
       if (/[.!?…,;:]$/.test(f) || ABERTA.has(limpa(f.split(' ').pop()))) return f; // fala cortada no meio fica aberta
+      // "falou que não / vai chover": um ponto aqui poderia inverter o sentido, então fica só a quebra de linha.
+      if (/ não$/i.test(f) && i < todas.length - 1) return f;
       return f + (PERGUNTA.test(f) ? '?' : '.');
     }).join('\n');
 }
+// Enquanto a pessoa ainda fala, mostra a pontuação do meio, mas não fecha a última frase.
+const pontuarParcial = (texto) => pontuar(texto).replace(/[.?]$/, '');
