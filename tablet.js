@@ -198,7 +198,7 @@ function virarPergunta(quem, id) {
   if (lendoTudo && $('calibrar').hidden) lerFala(el.texto.split(/\n+|(?<=[.!?…]) /).pop(), el);
 }
 // Eco: um microfone aberto ouve o tablet lendo e devolve a frase como mensagem nova, que seria lida de novo, sem fim.
-// É eco se a fala começou durante a leitura (ou logo depois) e só tem palavras que o tablet acabou de ler.
+// É eco se a fala começou durante a leitura (ou logo depois) e a mensagem inteira é igual à que o tablet leu (fora pontuação e maiúsculas).
 let lidos = [];
 const soPalavras = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) || [];
 function lerFala(texto, el) {
@@ -207,17 +207,10 @@ function lerFala(texto, el) {
   leitor.ler(texto, el, { inicio: () => { lido.de = Date.now(); }, fim: () => { lido.ate = Date.now(); } });
 }
 function ehEco(texto, comecou) {
-  const dito = soPalavras(texto);
-  const perto = lidos.filter((l) => comecou >= l.de && comecou <= l.ate + 2500);
-  if (!dito.length || !perto.length) return false;
-  const junto = dito.join(' ');
-  if (dito.length === 1) return perto.some((l) => l.palavras.join(' ') === junto); // "sim" e "não" são respostas
-  if (dito.length === 2) return perto.some((l) => (' ' + l.palavras.join(' ') + ' ').includes(' ' + junto + ' '));
-  // Uma palavra nova basta para não ser eco: melhor ouvir de novo do que perder o que a pessoa disse.
-  const lidas = perto.flatMap((l) => l.palavras);
-  return dito.every((p) => lidas.some((x) => x === p || x === p + 's' || p === x + 's'));
+  const dito = soPalavras(texto).join(' ');
+  return !!dito && lidos.some((l) => comecou >= l.de && comecou <= l.ate + 2500 && l.palavras.join(' ') === dito);
 }
-// Eco ouvido errado passa pela regra acima. Para não virar ciclo, depois de duas quase repetições seguidas só mostra, sem ler.
+// Eco parcial ou ouvido errado passa pela regra acima. Para não virar ciclo, depois de duas quase repetições seguidas só mostra, sem ler.
 let quaseEcos = 0;
 function podeLer(texto, comecou) {
   const dito = soPalavras(texto), lidas = lidos.filter((l) => comecou >= l.de && comecou <= l.ate + 2500).flatMap((l) => l.palavras);
@@ -423,7 +416,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=28#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=29#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
