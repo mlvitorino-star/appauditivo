@@ -61,9 +61,11 @@ function enviar(m) {
 
 // ---------- voz ----------
 const PARADO = 'Segure para falar';
+let direto = null; // fala direta no iPhone, ver abaixo
 let livre = false, esperando = false;
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
 function esperarTablet(on) {
+  if (direto) { direto.ignorar = on; return; }
   if (on && livre) { voz.parar(); esperando = true; $('livre').textContent = 'Esperando a leitura em voz alta…'; }
   else if (!on && esperando) { esperando = false; ligarLivre(); }
 }
@@ -135,12 +137,67 @@ function fecharFala() {
 }
 function limparFala() { fecharFala(); $('fala').value = ''; enviado = tamanho = 0; }
 function usarDitado() {
-  for (const id of ['segurar', 'livre', 'digitar', 'defeito']) $(id).hidden = true;
+  for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
+  $('defeito').textContent = 'Ver e mandar o registro'; $('defeito').href += '#registro';
   $('ditado').hidden = $('pronto').hidden = false;
   $('fala').oninput = mudouFala;
   $('fala').onblur = limparFala;
-  $('pronto').onclick = limparFala;
+  $('pronto').onclick = () => (direto ? fecharFala() : limparFala());
+  if (window.webkitSpeechRecognition) { $('direto').hidden = false; $('direto').onclick = () => (direto ? pararDireto() : falarDireto()); }
 }
+
+// ---------- iPhone: fala direta, em teste ----------
+// No Safari, a primeira sessão de reconhecimento ouve bem e as seguintes só ouvem silêncio. Por isso abre uma só,
+// contínua, e a mantém aberta. O texto passa pela mesma caixa do ditado, que já separa pausas e mensagens.
+function falarDireto() {
+  erro(''); limparFala(); $('fala').blur();
+  const eu = direto = { ignorar: false, sessoes: 0, ouviu: false };
+  $('direto').textContent = 'Abrindo o microfone…'; $('direto').classList.add('cheio'); $('ditado').hidden = true;
+  const sessao = () => {
+    const rec = eu.rec = new webkitSpeechRecognition(), base = $('fala').value ? $('fala').value + ' ' : '';
+    let ouviuNesta = false;
+    eu.sessoes++;
+    rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true;
+    vigiarVoz(rec, 'direto' + eu.sessoes);
+    rec.onaudiostart = () => {
+      if (direto !== eu) return;
+      $('direto').textContent = 'Ouvindo… Toque para parar';
+      clearTimeout(eu.vigia);
+      eu.vigia = setTimeout(() => { if (direto === eu && !ouviuNesta && !eu.ignorar) surdo(); }, 12000);
+    };
+    rec.onresult = (e) => {
+      if (direto !== eu) return;
+      ouviuNesta = eu.ouviu = true;
+      $('fala').value = base + Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      if (eu.ignorar) enviado = tamanho = $('fala').value.length; // é a voz do tablet lendo, não a pessoa
+      else mudouFala();
+    };
+    rec.onerror = (e) => { if (direto === eu && e.error === 'not-allowed') { pararDireto(); erro(textoErroVoz('not-allowed')); } };
+    rec.onend = () => {
+      if (direto !== eu) return;
+      if (!ouviuNesta) return surdo();
+      setTimeout(() => { if (direto === eu) sessao(); }, 200);
+    };
+    try { rec.start(); } catch (e) { registrar('direto: start falhou', e.name); surdo(); }
+  };
+  const surdo = () => {
+    registrar('direto: sem som', 'sessão ' + eu.sessoes + ', já tinha ouvido: ' + eu.ouviu);
+    pararDireto();
+    erro('O Safari parou de ouvir. Use o microfone do teclado, ou feche o Safari por completo e abra de novo.');
+  };
+  registrar('direto: começar');
+  sessao();
+}
+function pararDireto() {
+  const eu = direto;
+  if (!eu) return;
+  registrar('direto: parar');
+  fecharFala(); direto = null; clearTimeout(eu.vigia);
+  try { eu.rec.stop(); } catch {}
+  $('fala').value = ''; enviado = tamanho = 0;
+  $('ditado').hidden = false; $('direto').classList.remove('cheio'); $('direto').textContent = 'Falar sem o teclado (teste)';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pararDireto(); });
 
 addEventListener('offline', () => erro('Sem internet. O que você falar será enviado quando voltar.'));
 addEventListener('online', () => { erro(''); if (peer) conectar(); });
