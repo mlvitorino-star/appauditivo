@@ -60,6 +60,7 @@ function enviar(m) {
 }
 
 // ---------- voz ----------
+const PARADO = IPHONE ? 'Toque para falar' : 'Segure para falar';
 let livre = false, esperando = false;
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
 function esperarTablet(on) {
@@ -73,17 +74,27 @@ const voz = criarVoz({
   aoEstado: (on) => {
     if (!on) livre = false;
     $('segurar').classList.toggle('on', on);
-    $('segurar').textContent = on ? (livre ? 'Ouvindo… toque para parar' : 'Ouvindo… solte para enviar') : 'Segure para falar';
+    $('segurar').textContent = on ? 'Espere…' : PARADO;
     $('livre').textContent = livre ? 'Parar mãos livres' : 'Mãos livres';
   },
+  aoPronto: () => { $('segurar').textContent = IPHONE ? 'Fale agora' : livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
 });
 const b = $('segurar');
 b.addEventListener('contextmenu', (e) => e.preventDefault());
-b.addEventListener('pointerdown', (e) => {
-  if (livre) { voz.parar(); return; }
-  b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
-});
-for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { if (!livre) voz.parar(); });
+// iPhone: o Safari só ouve bem começando de um toque simples, sem abrir o microfone antes, uma fala por vez.
+if (IPHONE) {
+  b.onclick = () => {
+    if (b.classList.contains('on')) voz.parar();
+    else { erro(''); voz.comecar({ umaVez: true }); }
+  };
+} else {
+  b.addEventListener('pointerdown', (e) => {
+    if (livre) { voz.parar(); return; }
+    b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
+  });
+  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { if (!livre) voz.parar(); });
+}
+b.textContent = PARADO;
 $('livre').onclick = () => {
   if (livre) voz.parar();
   else if (esperando) { esperando = false; $('livre').textContent = 'Mãos livres'; }
@@ -109,9 +120,10 @@ $('entrada').onsubmit = async (e) => {
   conectar(); manterTelaLigada();
   if (!voz) {
     b.hidden = $('livre').hidden = true;
-    erro('Este navegador não reconhece voz. Abra no Chrome do Android ou digite abaixo.');
+    erro('Este navegador não reconhece voz. No iPhone use o Safari; no Android, o Chrome. Ou digite abaixo.');
     return;
   }
+  if (IPHONE) { $('livre').hidden = true; return; }
   // Pede o microfone agora, para o aviso de permissão não atrapalhar o "segure para falar".
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); registrar('permissão: ok'); }
   catch (e) { registrar('permissão: negada', e.name); erro(textoErroVoz('not-allowed')); }

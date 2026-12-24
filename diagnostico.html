@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: diagnóstico</title>
-<link rel="stylesheet" href="tema.css?v=4">
+<link rel="stylesheet" href="tema.css?v=5">
 <style>
 body{font-size:19px;line-height:1.4}
 main{max-width:560px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -20,10 +20,12 @@ a{color:var(--acao);font-weight:700;padding:12px 0}
 <body>
 <main>
   <h1>Teste do microfone</h1>
-  <p>Faça os três, na ordem. Toque no botão e diga: <b>“bom dia, hoje vai fazer sol”</b>. Cada teste para sozinho.</p>
+  <p>Faça os cinco, na ordem. Toque no botão, <b>espere aparecer “Fale agora”</b> e diga: “bom dia, hoje vai fazer sol”. A página pode recarregar entre um teste e outro.</p>
   <button data-t="1">Teste 1</button><p class="saida" id="s1"></p>
   <button data-t="2">Teste 2</button><p class="saida" id="s2"></p>
   <button data-t="3">Teste 3</button><p class="saida" id="s3"></p>
+  <button data-t="4">Teste 4</button><p class="saida" id="s4"></p>
+  <button data-t="5">Teste 5</button><p class="saida" id="s5"></p>
   <h2>Registro</h2>
   <p>Copie e mande para quem cuida do app. Ele não guarda o que você falou.</p>
   <button id="copiar" class="cheio">Copiar registro</button>
@@ -32,7 +34,7 @@ a{color:var(--acao);font-weight:700;padding:12px 0}
   <button id="apagar">Apagar registro</button>
   <a href="index.html">Voltar ao app</a>
 </main>
-<script src="log.js?v=4"></script>
+<script src="log.js?v=5"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const inteiro = () => dadosAparelho() + '\n---\n' + registro.join('\n');
@@ -41,7 +43,8 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const botoes = document.querySelectorAll('[data-t]');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// 1: direto, frase única. 2: direto, contínuo. 3: igual ao app, abrindo e soltando o microfone antes.
+// 1: direto. 2: direto, segunda vez seguida. 3: contínuo. 4: abrindo o microfone antes. 5: igual ao 4, avisando o tipo de áudio.
+// Depois do 2, 3 e 4 a página recarrega, para um teste não estragar o seguinte.
 function escutar(n, continuo) {
   return new Promise((pronto) => {
     const rec = new SR();
@@ -49,6 +52,7 @@ function escutar(n, continuo) {
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = continuo;
     vigiarVoz(rec, 'T' + n);
     rec.onresult = (e) => { texto = Array.from(e.results, (r) => r[0].transcript).join(' '); $('s' + n).textContent = 'Ouvi: ' + texto; if (fim) registrar('T' + n + ' resultado DEPOIS do fim'); };
+    rec.onaudiostart = () => { $('s' + n).textContent = 'Fale agora'; };
     rec.onerror = (e) => { erro = e.error; };
     rec.onend = () => { fim = true; setTimeout(acabar, 1200); };
     let feito = false;
@@ -61,23 +65,26 @@ function escutar(n, continuo) {
 for (const b of botoes) b.onclick = async () => {
   const n = Number(b.dataset.t);
   for (const x of botoes) x.disabled = true;
-  $('s' + n).textContent = 'Fale agora…';
-  registrar('=== teste ' + n);
+  $('s' + n).textContent = 'Espere…';
+  registrar('=== teste ' + n, 'v5');
   let r;
   if (!SR) r = { erro: 'sem reconhecimento de voz neste navegador' };
   else {
-    if (n === 3) {
+    if (n === 5) { try { navigator.audioSession.type = 'play-and-record'; registrar('T5 audioSession ok'); } catch (e) { registrar('T5 audioSession falhou', e.name); } }
+    if (n >= 4) {
       try {
         const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-        registrar('T3 microfone aberto', s.getAudioTracks().map((t) => t.readyState + ' mudo=' + t.muted).join());
+        registrar('T' + n + ' microfone aberto', s.getAudioTracks().map((t) => t.readyState + ' mudo=' + t.muted).join());
         s.getTracks().forEach((t) => t.stop());
-      } catch (e) { registrar('T3 microfone negado', e.name); }
+      } catch (e) { registrar('T' + n + ' microfone negado', e.name); }
     }
-    r = await escutar(n, n === 2);
+    r = await escutar(n, n === 3);
   }
   $('s' + n).textContent = r.texto ? '✓ Ouvi: ' + r.texto : '✗ Não reconheceu' + (r.erro ? ' (' + r.erro + ')' : r.fim ? '' : ' (não terminou)');
   registrar('=== fim teste ' + n, (r.texto ? 'OK ' + r.texto.length + 'letras' : 'SEM TEXTO') + ' erro=' + (r.erro || 'nenhum'));
+  sessionStorage['s' + n] = $('s' + n).textContent;
   await espera(300);
+  if (n >= 2 && n <= 4) { gravarRegistro(); await espera(900); location.reload(); return; }
   for (const x of botoes) x.disabled = false;
   mostrar();
 };
@@ -89,6 +96,7 @@ $('copiar').onclick = async () => {
 };
 if (navigator.share) { $('mandar').hidden = false; $('mandar').onclick = () => navigator.share({ text: inteiro() }).catch(() => {}); }
 $('apagar').onclick = () => { registro.length = 0; gravarRegistro(); mostrar(); };
+for (let n = 1; n <= 5; n++) $('s' + n).textContent = sessionStorage['s' + n] || '';
 mostrar();
 </script>
 </body>
