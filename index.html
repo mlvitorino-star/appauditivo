@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=18">
+<link rel="stylesheet" href="tema.css?v=19">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -63,7 +63,10 @@ footer button{min-height:96px;font-size:30px}
 #copcoes .errado,h1.errado{background:#b3261e;border-color:#b3261e;color:#fff}
 .painel h1.certo,.painel h1.errado{padding:18px 24px;border-radius:20px;text-align:center}
 #cplacar .venceu{font-weight:700}
-#csair{margin-top:20px}
+/* longe dos botões de resposta, para não ser tocado sem querer */
+#calibrar>div{min-height:100%}
+#calibrar .vao{flex:1 0 90px}
+#calibrar #csair{align-self:center;min-height:60px;font-size:20px;border-color:var(--linha);color:var(--suave)}
 .acerto{font-weight:700;color:var(--ok)}
 #listavozes{display:flex;flex-direction:column;gap:16px}
 .guardada{background:var(--cartao);border:3px solid var(--linha);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
@@ -212,16 +215,17 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
     <button id="cusar" class="cheio">Guardar esta voz</button>
     <div class="grade"><button id="camostra">Ouvir de novo</button><button id="crefazer">Refazer o teste</button></div>
   </div>
+  <div class="vao"></div>
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=18"></script>
-<script src="vendor/qrcode.js?v=18"></script>
-<script src="log.js?v=18"></script>
-<script src="voz.js?v=18"></script>
-<script src="pontuar.js?v=18"></script>
-<script src="leitor.js?v=18"></script>
-<script src="calibrar.js?v=18"></script>
-<script src="tablet.js?v=18"></script>
+<script src="vendor/peerjs.min.js?v=19"></script>
+<script src="vendor/qrcode.js?v=19"></script>
+<script src="log.js?v=19"></script>
+<script src="voz.js?v=19"></script>
+<script src="pontuar.js?v=19"></script>
+<script src="leitor.js?v=19"></script>
+<script src="calibrar.js?v=19"></script>
+<script src="tablet.js?v=19"></script>
 </body>
 </html>
