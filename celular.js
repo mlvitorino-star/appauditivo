@@ -50,11 +50,35 @@ setInterval(() => {
   if (conectado() && Date.now() - visto < 15000) con.send({ t: 'ping', nome });
   else if (Date.now() - abrindo > 12000) conectar();
 }, 4000);
+// Botão "pergunta": a entonação não chega ao app, então quem fala avisa. Vale antes, durante ou logo depois da fala.
+let pergunta = false, falando = false, ultimaFala = null, prazo = 0;
+function rotuloPergunta() {
+  $('pergunta').querySelector('b').textContent = pergunta ? '✓ Vai como pergunta' : falando ? 'Isto é uma pergunta' : ultimaFala ? 'A última foi pergunta' : 'Vou fazer uma pergunta';
+  $('pergunta').querySelector('small').textContent = pergunta ? 'Toque de novo para desfazer' : 'Se for pergunta, toque aqui para ajudar o app';
+  $('pergunta').classList.toggle('cheio', pergunta);
+  $('pergunta').setAttribute('aria-pressed', pergunta);
+}
+$('pergunta').addEventListener('mousedown', (e) => e.preventDefault()); // não fecha o teclado do iPhone
+$('pergunta').onclick = () => {
+  if (!pergunta && !falando && ultimaFala) {
+    const { id, texto } = ultimaFala, espera = pendentes.get(id);
+    ultimaFala = null;
+    if (espera) espera.p = true;
+    if (conectado()) con.send({ t: 'pergunta', quem, nome, id });
+    $('previa').textContent = comoPergunta(texto);
+    registrar('pergunta: corrigiu a última');
+  } else { pergunta = !pergunta; registrar('pergunta: ' + (pergunta ? 'ligou' : 'desligou')); }
+  rotuloPergunta();
+};
 function envio() { $('envio').textContent = pendentes.size ? 'Enviando…' : '✓ Apareceu na tela'; }
 function enviar(m) {
-  const msg = { t: 'fala', quem, nome, v: VERSAO, ...m };
+  const p = pergunta, msg = { t: 'fala', quem, nome, v: VERSAO, p, ...m };
   if (m.final) { pendentes.set(m.id, msg); envio(); } else $('envio').textContent = '';
-  $('previa').textContent = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
+  const texto = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
+  $('previa').textContent = p ? comoPergunta(texto) : texto;
+  falando = !m.final;
+  if (m.final) { ultimaFala = p ? null : { id: m.id, texto }; pergunta = false; clearTimeout(prazo); prazo = setTimeout(() => { ultimaFala = null; rotuloPergunta(); }, 15000); }
+  rotuloPergunta();
   $('previa').scrollTop = $('previa').scrollHeight;
   if (conectado()) con.send(msg);
 }
@@ -138,6 +162,7 @@ function fecharFala() {
 function limparFala() { fecharFala(); $('fala').value = ''; enviado = tamanho = 0; }
 function usarDitado() {
   for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
+  $('ditado').after($('pergunta')); // perto da caixa, para não ficar atrás do teclado
   $('defeito').textContent = 'Ver e mandar o registro'; $('defeito').href += '#registro';
   $('ditado').hidden = $('pronto').hidden = false;
   $('fala').oninput = mudouFala;

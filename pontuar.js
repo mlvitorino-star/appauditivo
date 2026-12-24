@@ -107,3 +107,5 @@ function pontuar(texto) {
 }
 // Enquanto a pessoa ainda fala, mostra a pontuação do meio, mas não fecha a última frase.
 const pontuarParcial = (texto) => pontuar(texto).replace(/[.?]$/, '');
+// Quem fala avisou que é pergunta: vale para a última frase.
+const comoPergunta = (texto) => texto.replace(/[\s.!?…,;:]*$/, '?');

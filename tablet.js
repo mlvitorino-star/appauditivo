@@ -180,7 +180,23 @@ function chamarAtencao(el) {
   navigator.vibrate?.([250, 120, 250]);
 }
 
-function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO) {
+function escrever(el, texto) {
+  el.texto = texto;
+  el.querySelector('p').replaceChildren(...texto.split(/\n+/).map((t) => {
+    const s = document.createElement('span'); s.textContent = t; return s;
+  }));
+}
+// Quem falou avisou depois que a última frase era pergunta: corrige na tela e lê essa frase de novo.
+function virarPergunta(quem, id) {
+  const el = elementos.get(quem + ':' + id);
+  if (!el?.dados || /\?$/.test(el.texto)) return;
+  escrever(el, comoPergunta(el.texto));
+  el.dados.texto = el.texto;
+  guardarConversa();
+  registrar('virou pergunta');
+  if (lendoTudo && $('calibrar').hidden) leitor.ler(el.texto.split(/\n+|(?<=[.!?…]) /).pop(), el);
+}
+function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO, pergunta = false) {
   const chave = quem + ':' + id;
   let el = elementos.get(chave);
   if (!el) {
@@ -213,12 +229,10 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
   }
   if (el.dataset.final) return;
   if (final) { el.dataset.final = '1'; const cru = texto; texto = pontuar(texto); if (!restaurando) registrar('chegou de v' + versao, resumoPausas(cru) + ' => ' + resumoPausas(texto)); } else texto = pontuarParcial(texto);
+  if (pergunta) texto = comoPergunta(texto);
   el.classList.add('fala'); el.classList.toggle('parcial', !final);
   el.querySelector('b').textContent = nome;
-  el.texto = texto;
-  el.querySelector('p').replaceChildren(...texto.split(/\n+/).map((t) => {
-    const s = document.createElement('span'); s.textContent = t; return s;
-  }));
+  escrever(el, texto);
   if (seguindo) descer();
   if (!final) return;
   el.dados = { quem, nome, id, texto, hora };
@@ -268,8 +282,9 @@ function conectar() {
       if (info.nome !== nome) { info.nome = nome; estado(); }
       if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
+      if (m.t === 'pergunta') virarPergunta(String(m.quem).slice(0, 40), String(m.id).slice(0, 40));
       if (m.t === 'fala') {
-        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga');
+        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga', !!m.p);
         if (m.final) c.send({ t: 'ok', id: m.id });
       }
     });
@@ -375,7 +390,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=24#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=25#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
