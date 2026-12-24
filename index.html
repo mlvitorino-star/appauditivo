@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f6f0e4">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="tema.css?v=8">
+<link rel="stylesheet" href="tema.css?v=9">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -46,8 +46,10 @@ footer button{min-height:96px;font-size:30px}
 .painel select{font:inherit;min-height:72px;border-radius:16px;border:3px solid var(--acao);background:var(--cartao);color:var(--texto);padding:0 16px;width:100%}
 .painel input{width:100%;height:56px;accent-color:var(--acao)}
 .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-#cteste,#cfim{display:flex;flex-direction:column;gap:16px}
+#cteste,#cfim,#cintro,#cprova,#copcoes{display:flex;flex-direction:column;gap:16px}
 #c1,#c2{min-height:170px;font-size:36px}
+#copcoes button{min-height:96px;font-size:32px;text-align:left;padding:10px 24px;opacity:1}
+#cplacar .venceu{font-weight:700}
 #csair{margin-top:20px}
 #inicio>div{min-height:100%;justify-content:center;max-width:620px}
 #inicio{padding-block:20px}
@@ -84,6 +86,7 @@ footer button{min-height:64px;font-size:19px;padding:6px 4px;border-radius:16px;
 .painel button{font-size:21px;min-height:66px;padding:8px 12px}
 .painel .grade{grid-template-columns:1fr 1fr;gap:10px}
 #c1,#c2{min-height:130px;font-size:25px}
+#copcoes button{min-height:72px;font-size:22px;padding:8px 16px}
 .qr{padding:16px}
 #inicio button{min-height:160px;font-size:40px}#inicio small{font-size:20px}}
 /* celular deitado */
@@ -162,21 +165,31 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <div id="cteste">
     <div class="grade"><button id="c1">Primeira voz</button><button id="c2">Segunda voz</button></div>
     <div class="grade"><button id="cigual">As duas iguais</button><button id="cnenhuma">Não entendi nenhuma</button></div>
-    <div class="grade"><button id="cdenovo">Ouvir de novo</button><button id="cparar">Já está bom assim</button></div>
+    <div class="grade"><button id="cdenovo">Ouvir de novo</button><button id="cparar">Ir para a parte 2</button></div>
+  </div>
+  <div id="cintro" hidden>
+    <button id="ccomecar" class="cheio">Começar</button>
+    <button id="czerar" hidden>Fazer tudo de novo</button>
+  </div>
+  <div id="cprova" hidden>
+    <div id="copcoes"></div>
+    <button id="cnao">Não entendi</button>
+    <button id="cproxima" class="cheio">Próxima frase</button>
   </div>
   <div id="cfim" hidden>
+    <div id="cplacar"></div>
     <button id="cusar" class="cheio">Guardar esta voz</button>
     <div class="grade"><button id="camostra">Ouvir de novo</button><button id="crefazer">Refazer o teste</button></div>
   </div>
-  <button id="csair">Sair do teste</button>
+  <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=8"></script>
-<script src="vendor/qrcode.js?v=8"></script>
-<script src="log.js?v=8"></script>
-<script src="voz.js?v=8"></script>
-<script src="leitor.js?v=8"></script>
-<script src="calibrar.js?v=8"></script>
-<script src="tablet.js?v=8"></script>
+<script src="vendor/peerjs.min.js?v=9"></script>
+<script src="vendor/qrcode.js?v=9"></script>
+<script src="log.js?v=9"></script>
+<script src="voz.js?v=9"></script>
+<script src="leitor.js?v=9"></script>
+<script src="calibrar.js?v=9"></script>
+<script src="tablet.js?v=9"></script>
 </body>
 </html>

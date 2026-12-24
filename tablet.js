@@ -119,7 +119,7 @@ function mostrar(quem, nome, id, texto, final) {
     const s = document.createElement('span'); s.textContent = t; return s;
   }));
   if (seguindo) descer();
-  if (final && lendoTudo) leitor.ler(texto, el);
+  if (final && lendoTudo && $('calibrar').hidden) leitor.ler(texto, el);
 }
 
 // ---------- conexão com os celulares ----------
@@ -242,7 +242,7 @@ else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.
 function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=8#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=9#registro'; };
 $('sair').onclick = () => { delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
