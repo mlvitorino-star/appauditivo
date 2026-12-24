@@ -17,6 +17,7 @@ const leitor = criarLeitor({
     const agora = !!leitor.ocupado(); // enquanto lê, os microfones abertos esperam, para não transcrever a própria voz
     if (agora === falando) return;
     falando = agora;
+    if (!falando) for (const l of lidos) if (l.ate === Infinity) l.ate = Date.now(); // parou ou falhou no meio
     if (falando) { voltarMic = ouvindo; if (ouvindo) voz.parar(); }
     else if (voltarMic) { voltarMic = false; voz.comecar({ porFrase: true }); }
     avisarVoz();
@@ -27,8 +28,8 @@ const leitor = criarLeitor({
     aviso('Toque na tela para ligar a voz.');
     document.addEventListener('pointerup', () => {
       aviso('');
-      const ultima = falas.lastElementChild;
-      if (lendoTudo && ultima?.texto && !leitor.ocupado()) leitor.ler(ultima.texto, ultima);
+      const ultima = [...falas.children].filter((el) => !el.hidden).pop();
+      if (lendoTudo && ultima?.texto && !leitor.ocupado()) lerFala(ultima.texto, ultima);
     }, { once: true });
   },
 });
@@ -160,7 +161,7 @@ new ResizeObserver(() => { medida = falas.clientWidth + 'x' + falas.clientHeight
 const DIA = 24 * 3600 * 1000;
 let restaurando = false, chegou = 0;
 function guardarConversa() {
-  const lista = [...elementos.values()].filter((el) => el.dataset.final).slice(-MAX_FALAS).map((el) => el.dados);
+  const lista = [...elementos.values()].filter((el) => el.dataset.final && el.dados).slice(-MAX_FALAS).map((el) => el.dados);
   try { localStorage.conversa = JSON.stringify(lista); } catch { try { localStorage.conversa = JSON.stringify(lista.slice(-50)); } catch {} }
 }
 function restaurarConversa() {
@@ -194,7 +195,28 @@ function virarPergunta(quem, id) {
   el.dados.texto = el.texto;
   guardarConversa();
   registrar('virou pergunta');
-  if (lendoTudo && $('calibrar').hidden) leitor.ler(el.texto.split(/\n+|(?<=[.!?…]) /).pop(), el);
+  if (lendoTudo && $('calibrar').hidden) lerFala(el.texto.split(/\n+|(?<=[.!?…]) /).pop(), el);
+}
+// Eco: um microfone aberto ouve o tablet lendo e devolve a frase como mensagem nova, que seria lida de novo, sem fim.
+// É eco se a fala começou durante a leitura (ou logo depois) e quase só tem palavras que o tablet acabou de ler.
+let lidos = [];
+const soPalavras = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) || [];
+function lerFala(texto, el) {
+  const lido = { palavras: soPalavras(texto), de: Infinity, ate: Infinity };
+  lidos = [...lidos.slice(-9), lido];
+  leitor.ler(texto, el, { inicio: () => { lido.de = Date.now(); }, fim: () => { lido.ate = Date.now(); } });
+}
+function ehEco(texto, comecou) {
+  const dito = soPalavras(texto);
+  const perto = lidos.filter((l) => comecou >= l.de && comecou <= l.ate + 2500);
+  if (!dito.length || !perto.length) return false;
+  const junto = dito.join(' ');
+  if (dito.length === 1) return perto.some((l) => l.palavras.join(' ') === junto); // "sim" e "não" são respostas
+  if (dito.length === 2) return perto.some((l) => (' ' + l.palavras.join(' ') + ' ').includes(' ' + junto + ' '));
+  const sobra = perto.flatMap((l) => l.palavras);
+  let iguais = 0;
+  for (const p of dito) { const i = sobra.indexOf(p); if (i >= 0) { sobra.splice(i, 1); iguais++; } }
+  return iguais / dito.length >= 0.8;
 }
 function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO, pergunta = false) {
   const chave = quem + ':' + id;
@@ -208,7 +230,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
       const lendo = el.classList.contains('lendo');
       leitor.parar();
       if (lendo) return;
-      leitor.ler(el.texto, el);
+      lerFala(el.texto, el);
     };
     const inicial = document.createElement('span');
     inicial.className = 'inicial'; inicial.setAttribute('aria-hidden', 'true');
@@ -219,7 +241,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
     $('vazio').hidden = true; falas.hidden = false;
     el.append(topo, document.createElement('p'));
     el.style.setProperty('--cor', corDe(quem));
-    elementos.set(chave, el);
+    elementos.set(chave, el); el.comecou = Date.now();
     falas.append(el);
     if (quem !== 'tablet') chamarAtencao(el);
     if (elementos.size > MAX_FALAS) {
@@ -233,12 +255,14 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
   el.classList.add('fala'); el.classList.toggle('parcial', !final);
   el.querySelector('b').textContent = nome;
   escrever(el, texto);
+  el.hidden = !restaurando && ehEco(texto, el.comecou);
+  if (final && el.hidden) { registrar('eco ignorado', soPalavras(texto).length + ' palavras, de ' + (quem === 'tablet' ? 'este aparelho' : 'um celular')); return; }
   if (seguindo) descer();
   if (!final) return;
   el.dados = { quem, nome, id, texto, hora };
   if (restaurando) return;
   guardarConversa();
-  if (lendoTudo && $('calibrar').hidden) leitor.ler(texto, el);
+  if (lendoTudo && $('calibrar').hidden) lerFala(texto, el);
 }
 
 // ---------- conexão com os celulares ----------
@@ -329,6 +353,7 @@ $('limpar').onclick = () => {
   falas.hidden = true; $('vazio').hidden = false; $('opcoes').hidden = true;
 };
 $('repete').onclick = () => {
+  lidos = []; // a pessoa vai dizer a mesma frase, e não é eco
   let n = 0;
   for (const c of conexoes.keys()) if (c.open) { c.send({ t: 'repete' }); n++; }
   const rotulo = $('repete').querySelector('span');
@@ -390,7 +415,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=26#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=27#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
