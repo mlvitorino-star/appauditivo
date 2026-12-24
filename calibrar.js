@@ -39,19 +39,26 @@ function* desafios(vozes, inicio) {
 
 function criarCalibragem({ leitor, aoTerminar }) {
   const $ = (id) => document.getElementById(id);
-  let passo, par, frase, rodada, ordem, resultado;
+  let passo, par, frase, rodada, ordem, resultado, uris = [], tempos = [0, 0], repetiu = 0;
+  const desc = (c) => 'V' + (uris.indexOf(c.voz) + 1) + ' tom' + c.tom + ' vel' + c.vel;
+  // Mede quanto cada voz demorou: tempos iguais com velocidades diferentes mostram que o aparelho ignora o ajuste.
+  function anotar(resposta) {
+    const muda = ['voz', 'tom', 'vel'].filter((k) => par[0][k] !== par[1][k]).join();
+    anotarTeste('#' + rodada + ' muda ' + muda + ' | 1ª ' + desc(par[0]) + ' ' + tempos[0] + 'ms | 2ª ' + desc(par[1]) + ' ' + tempos[1] + 'ms | '
+      + resposta + (repetiu ? ' | ouviu ' + (repetiu + 1) + ' vezes' : '') + ' | "' + frase + '"');
+  }
   const marcar = (n) => { $('c1').classList.toggle('cheio', n === 1); $('c2').classList.toggle('cheio', n === 2); };
-  const liberar = (on) => { for (const b of ['c1', 'c2', 'cigual']) $(b).disabled = !on; };
+  const liberar = (on) => { for (const b of ['c1', 'c2', 'cigual', 'cnenhuma']) $(b).disabled = !on; };
 
   function tocar() {
     leitor.parar(); liberar(false); marcar(0);
     $('cdica').textContent = 'Escute as duas vozes…';
-    leitor.ler(frase, null, { cfg: par[0], inicio: () => marcar(1), fim: () => {
-      marcar(0);
+    leitor.ler(frase, null, { cfg: par[0], inicio: () => { marcar(1); tempos[0] = Date.now(); }, fim: () => {
+      marcar(0); tempos[0] = Date.now() - tempos[0];
       setTimeout(() => {
         if ($('calibrar').hidden || resultado) return;
-        leitor.ler(frase, null, { cfg: par[1], inicio: () => marcar(2), fim: () => {
-          marcar(0); liberar(true); $('cdica').textContent = 'Toque na que você entendeu melhor.';
+        leitor.ler(frase, null, { cfg: par[1], inicio: () => { marcar(2); tempos[1] = Date.now(); }, fim: () => {
+          marcar(0); tempos[1] = Date.now() - tempos[1]; liberar(true); $('cdica').textContent = 'Toque na que você entendeu melhor.';
         } });
       }, 700);
     } });
@@ -60,12 +67,13 @@ function criarCalibragem({ leitor, aoTerminar }) {
     const r = passo.next(venceu);
     if (r.done) {
       resultado = r.value;
+      anotarTeste('resultado: ' + desc(resultado));
       $('ctitulo').textContent = 'Pronto! Esta é a sua voz.';
       $('cdica').textContent = 'Se gostar, é só guardar.';
       $('cteste').hidden = true; $('cfim').hidden = false;
       return amostra();
     }
-    rodada++;
+    rodada++; repetiu = 0;
     // A ordem é sorteada, porque a segunda vez que se ouve uma frase é sempre mais fácil.
     ordem = Math.random() < 0.5;
     par = ordem ? r.value : [r.value[1], r.value[0]];
@@ -77,25 +85,31 @@ function criarCalibragem({ leitor, aoTerminar }) {
   let frases = [];
   const amostra = () => { leitor.parar(); leitor.ler('Oi! O almoço fica pronto daqui a pouco.', null, { cfg: resultado }); };
   // "Iguais" mantém a voz atual.
-  const escolher = (n) => rodar(n !== 0 && (n === 2) === ordem);
+  const escolher = (n, nenhuma) => {
+    anotar(nenhuma ? 'NÃO ENTENDEU NENHUMA' : n ? 'escolheu ' + n + 'ª' : 'iguais');
+    rodar(n !== 0 && (n === 2) === ordem);
+  };
   function comecar() {
     const nomes = leitor.vozes();
     const clara = (v) => /maria|francisca|luciana|female|feminin|google/i.test(v.name) ? 0 : 1;
     nomes.sort((a, b) => clara(a) - clara(b));
-    const uris = nomes.slice(0, 4).map((v) => v.voiceURI);
+    uris = nomes.slice(0, 4).map((v) => v.voiceURI);
     frases = FRASES_TESTE.map((f) => [Math.random(), f]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     passo = desafios(uris, { voz: uris[0] || '', ...INICIO });
     rodada = 0; resultado = null;
+    anotarTeste('=== teste de voz v' + VERSAO + ', ' + nomes.length + ' vozes em português: '
+      + (nomes.map((v, i) => 'V' + (i + 1) + '=' + v.name + ' [' + v.voiceURI + (v.localService ? '' : ', internet') + ']').join('; ') || 'nenhuma'));
     $('cteste').hidden = false; $('cfim').hidden = true; $('calibrar').hidden = false;
     rodar();
   }
   $('c1').onclick = () => escolher(1);
   $('c2').onclick = () => escolher(2);
   $('cigual').onclick = () => escolher(0);
-  $('cdenovo').onclick = tocar;
+  $('cnenhuma').onclick = () => escolher(0, true);
+  $('cdenovo').onclick = () => { repetiu++; tocar(); };
   $('camostra').onclick = amostra;
   $('crefazer').onclick = comecar;
-  $('csair').onclick = () => { leitor.parar(); $('calibrar').hidden = true; };
-  $('cusar').onclick = () => { leitor.parar(); $('calibrar').hidden = true; aoTerminar(resultado); };
+  $('csair').onclick = () => { anotarTeste(resultado ? 'saiu SEM guardar' : 'saiu no meio, na comparação ' + rodada); leitor.parar(); $('calibrar').hidden = true; };
+  $('cusar').onclick = () => { anotarTeste('guardou'); leitor.parar(); $('calibrar').hidden = true; aoTerminar(resultado); };
   return { comecar };
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: diagnóstico</title>
-<link rel="stylesheet" href="tema.css?v=6">
+<link rel="stylesheet" href="tema.css?v=7">
 <style>
 body{font-size:19px;line-height:1.4}
 main{max-width:560px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -19,25 +19,27 @@ a{color:var(--acao);font-weight:700;padding:12px 0}
 </head>
 <body>
 <main>
-  <h1>Teste do microfone</h1>
+  <h1>Testes e registro</h1>
+  <a href="#registro">Ir para o registro</a>
+  <h2>Microfone</h2>
   <p>Faça os cinco, na ordem. Toque no botão, <b>espere aparecer “Fale agora”</b> e diga: “bom dia, hoje vai fazer sol”. A página pode recarregar entre um teste e outro.</p>
   <button data-t="1">Teste 1</button><p class="saida" id="s1"></p>
   <button data-t="2">Teste 2</button><p class="saida" id="s2"></p>
   <button data-t="3">Teste 3</button><p class="saida" id="s3"></p>
   <button data-t="4">Teste 4</button><p class="saida" id="s4"></p>
   <button data-t="5">Teste 5</button><p class="saida" id="s5"></p>
-  <h2>Registro</h2>
-  <p>Copie e mande para quem cuida do app. Ele não guarda o que você falou.</p>
+  <h2 id="registro">Registro</h2>
+  <p>Inclui os testes de voz deste aparelho. Copie e mande para quem cuida do app. Ele não guarda o que você falou.</p>
   <button id="copiar" class="cheio">Copiar registro</button>
   <button id="mandar" hidden>Compartilhar</button>
   <textarea id="texto" readonly aria-label="Registro"></textarea>
   <button id="apagar">Apagar registro</button>
   <a href="index.html">Voltar ao app</a>
 </main>
-<script src="log.js?v=6"></script>
+<script src="log.js?v=7"></script>
 <script>
 const $ = (id) => document.getElementById(id);
-const inteiro = () => dadosAparelho() + '\n---\n' + registro.join('\n');
+const inteiro = () => dadosAparelho() + '\n---\n' + 'TESTES DE VOZ\n' + (testes.join('\n') || 'nenhum ainda') + '\n---\nEVENTOS\n' + registro.join('\n');
 const mostrar = () => { $('texto').value = inteiro(); $('texto').scrollTop = 1e6; };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const botoes = document.querySelectorAll('[data-t]');
@@ -95,7 +97,7 @@ $('copiar').onclick = async () => {
   setTimeout(() => { $('copiar').textContent = 'Copiar registro'; }, 3000);
 };
 if (navigator.share) { $('mandar').hidden = false; $('mandar').onclick = () => navigator.share({ text: inteiro() }).catch(() => {}); }
-$('apagar').onclick = () => { registro.length = 0; gravarRegistro(); mostrar(); };
+$('apagar').onclick = () => { if (!confirm('Apagar o registro e os testes de voz?')) return; registro.length = testes.length = 0; delete localStorage.testes; gravarRegistro(); mostrar(); };
 for (let n = 1; n <= 5; n++) $('s' + n).textContent = sessionStorage['s' + n] || '';
 mostrar();
 </script>

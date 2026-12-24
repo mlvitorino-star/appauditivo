@@ -1,5 +1,5 @@
 // Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
-const VERSAO = 6;
+const VERSAO = 7;
 const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
 let gravarDepois = 0;
@@ -9,6 +9,13 @@ function registrar(evento, extra = '') {
   if (registro.length > 400) registro.splice(0, registro.length - 400);
   clearTimeout(gravarDepois);
   gravarDepois = setTimeout(gravarRegistro, 300);
+}
+// Testes de voz: lista à parte, para as mensagens de conexão não empurrarem os testes para fora.
+const testes = (() => { try { return JSON.parse(localStorage.testes || '[]'); } catch { return []; } })();
+function anotarTeste(linha) {
+  testes.push(new Date().toLocaleString('pt-BR') + ' ' + linha);
+  if (testes.length > 300) testes.splice(0, testes.length - 300);
+  try { localStorage.testes = JSON.stringify(testes); } catch {}
 }
 function gravarRegistro() { try { localStorage.registro = JSON.stringify(registro); } catch {} }
 addEventListener('pagehide', gravarRegistro);
@@ -29,6 +36,7 @@ function dadosAparelho() {
   return [
     'AppAuditivo v' + VERSAO, new Date().toString(), navigator.userAgent,
     'idioma=' + navigator.language + ' online=' + navigator.onLine + ' atalho=' + matchMedia('(display-mode: standalone)').matches,
+    'tela=' + screen.width + 'x' + screen.height + ' voz guardada=' + (localStorage.leitor || 'nenhuma') + ' letra=' + (localStorage.tam || 'padrão'),
     'SpeechRecognition=' + !!window.SpeechRecognition + ' webkit=' + !!window.webkitSpeechRecognition + ' microfone=' + !!navigator.mediaDevices?.getUserMedia,
   ].join('\n');
 }
