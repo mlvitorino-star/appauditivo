@@ -116,6 +116,23 @@ function criarCalibragem({ leitor, aoTerminar }) {
   let passo, atual, par, frase, rodada, ordem, resultado, uris = [], tempos = [0, 0], repetiu = 0, frases = [];
   let prova = null, quando = 0, vez = 0; // vez muda a cada tela, para sons atrasados não mexerem na tela seguinte
   const LETRAS = 'ABCDEFGH';
+// Som de acerto (duas notas subindo) e de erro (uma nota grave descendo), em notas médias, mais fáceis de ouvir.
+let audio = null;
+function tocarSom(certo) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume();
+    const nota = (hz, ate, em, dura) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + em;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(hz, t); o.frequency.linearRampToValueAtTime(ate, t + dura);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.02);
+      g.gain.setValueAtTime(0.35, t + dura * 0.6); g.gain.linearRampToValueAtTime(0, t + dura);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dura);
+    };
+    if (certo) { nota(523, 523, 0, 0.16); nota(784, 784, 0.17, 0.32); } else nota(330, 220, 0, 0.45);
+  } catch (e) { registrar('som falhou', e.name); }
+}
   let comparando = false;
   const desc = (c) => gravada(c.voz) ? 'NEURAL ' + c.voz.slice(8) : 'V' + (uris.indexOf(c.voz) + 1) + ' tom' + c.tom + ' vel' + c.vel + ' pausa' + c.pausa;
   const tela = (qual) => { vez++; for (const t of ['cteste', 'cintro', 'cprova', 'cfim']) $(t).hidden = t !== qual; $('calibrar').scrollTop = 0; };
@@ -226,6 +243,7 @@ function criarCalibragem({ leitor, aoTerminar }) {
       + ' | respondeu em ' + ((Date.now() - quando) / 1000).toFixed(1) + 's');
     prova.pos++; guardarProva();
     $('ctitulo').textContent = certo ? '✓ Acertou!' : r < 0 ? 'A frase era esta:' : '✗ Não foi essa';
+    if (r >= 0) tocarSom(certo);
     $('ctitulo').className = certo ? 'certo' : r < 0 ? '' : 'errado';
     for (const b of $('copcoes').children) {
       const a = Number(b.dataset.a), boa = a === p.alvo;
@@ -326,6 +344,6 @@ function criarCalibragem({ leitor, aoTerminar }) {
     fechar();
   };
   $('cusar').onclick = () => { anotarTeste('guardou'); fechar(); aoTerminar(resultado); };
-  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=13#registro'; };
+  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=14#registro'; };
   return { comecar, comparar };
 }
