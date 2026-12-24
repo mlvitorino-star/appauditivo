@@ -6,7 +6,7 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
   let falhouAgora = false, querendo = false, porFrase = false, umaVez = false, rec = null;
   let id = null, pronto = '', atual = '';
   // Um intervalo sem palavras novas é uma pausa de quem fala: longa vira quebra de linha; curta, tabulação (vírgula em pontuar.js).
-  const RESPIRO_FALA = 900, SOPRO_FALA = 600;
+  const RESPIRO_FALA = 1400, SOPRO_FALA = 600;
   let maiorIntervalo = 0, cortesFala = new Map(), ditas = 0, ultimaPalavra = 0;
   function comCortes(t) {
     const w = t.split(' '), agora = Date.now();

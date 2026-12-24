@@ -65,6 +65,19 @@ function pontuarTrecho(t) {
   fecha();
   return frases;
 }
+// Depois de uma pausa longa: vírgula se o que vem é um pedaço da mesma frase, nada (e aí vira ponto) se é ideia nova.
+function juntaLinhas(ant, l) {
+  const a = ant.split(' '), w = l.split(' '), p = limpa(w[0]), inicio = limpa(a[0]);
+  if (limpa(a[a.length - 1]) === 'não' && a.length > 1) return ''; // "falou que não / vai chover": não arrisca
+  if (p === 'ou') return ' ';
+  if (p === 'e') return w.length <= 3 && !IDEIA.has(limpa(w[1])) ? ' ' : ', ';
+  if (PERGUNTA.test(ant)) return '';
+  if (/^(quando|se)$/.test(inicio) && !ant.includes(',')) return ', ';
+  if (a.length <= 2) return ', '; // "oi pai", "sim", "então"
+  if (PERGUNTA.test(l) || IDEIA.has(p) || (p === 'a' && limpa(w[1]) === 'gente')) return '';
+  if (p in LIGACAO && !/^(quando|se)$/.test(p)) return ', ';
+  return w.length <= 3 ? ', ' : '';
+}
 // Quem dita "vírgula" ou "ponto final" quer o sinal, não a palavra. "Ponto" sozinho fica, por causa de "ponto de ônibus".
 const FALADOS = [[/ ponto de interrogação(?= |$)/gi, '?'], [/ ponto de exclamação(?= |$)/gi, '!'], [/ ponto final(?= |$)/gi, '.'], [/ vírgula(?= |$)/gi, ',']];
 function pontuar(texto) {
@@ -78,7 +91,8 @@ function pontuar(texto) {
     const ant = linhas[linhas.length - 1], primeira = limpa(l.split(' ')[0]);
     if (ant && !/[.!?…,;:]$/.test(ant)) {
       if (CONTINUA.has(primeira) || ABERTA.has(limpa(ant.split(' ').pop()))) { linhas[linhas.length - 1] += ' ' + l; continue; }
-      if (primeira in LIGACAO && !/^(quando|se)$/.test(primeira)) { linhas[linhas.length - 1] += ', ' + l; continue; }
+      const emenda = juntaLinhas(ant, l);
+      if (emenda) { linhas[linhas.length - 1] += emenda + l; continue; }
     }
     linhas.push(l);
   }

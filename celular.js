@@ -103,7 +103,7 @@ let enviado = 0, idFala = null, relogio = 0;
 const novo = () => $('fala').value.slice(enviado).trim();
 // O ditado não avisa as pausas: um intervalo sem palavras novas vira quebra de linha.
 // Conta palavras, e não letras, porque o ditado corrige o texto que já escreveu.
-const RESPIRO = 1200, SOPRO = 800; // pausa longa: linha nova; curta: vírgula (ver pontuar.js)
+const RESPIRO = 1800, SOPRO = 800; // pausa longa: linha nova; curta: vírgula (ver pontuar.js)
 let cortes = new Map(), palavras = 0, ultima = 0, tamanho = 0;
 function notarPausa() {
   const n = novo() ? novo().split(/\s+/).length : 0, total = $('fala').value.length;
