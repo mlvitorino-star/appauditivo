@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#f6f0e4">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
-<link rel="stylesheet" href="tema.css?v=9">
+<link rel="stylesheet" href="tema.css?v=10">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -49,6 +49,8 @@ footer button{min-height:96px;font-size:30px}
 #cteste,#cfim,#cintro,#cprova,#copcoes{display:flex;flex-direction:column;gap:16px}
 #c1,#c2{min-height:170px;font-size:36px}
 #copcoes button{min-height:96px;font-size:32px;text-align:left;padding:10px 24px;opacity:1}
+#calibrarvoz{min-height:150px;font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+#calibrarvoz small{font-size:22px;font-weight:400}
 #cplacar .venceu{font-weight:700}
 #csair{margin-top:20px}
 #inicio>div{min-height:100%;justify-content:center;max-width:620px}
@@ -86,6 +88,7 @@ footer button{min-height:64px;font-size:19px;padding:6px 4px;border-radius:16px;
 .painel button{font-size:21px;min-height:66px;padding:8px 12px}
 .painel .grade{grid-template-columns:1fr 1fr;gap:10px}
 #c1,#c2{min-height:130px;font-size:25px}
+#calibrarvoz{min-height:112px;font-size:30px}#calibrarvoz small{font-size:17px}
 #copcoes button{min-height:72px;font-size:22px;padding:8px 16px}
 .qr{padding:16px}
 #inicio button{min-height:160px;font-size:40px}#inicio small{font-size:20px}}
@@ -126,8 +129,9 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 
 <section id="opcoes" class="painel" hidden><div>
   <h1>Opções</h1>
+  <button id="calibrarvoz" class="cheio">Calibrar voz<small>Descubra a voz que você entende melhor</small></button>
   <div class="grade">
-    <button id="ajustar">Escolher a voz</button>
+    <button id="ajustar">Ajustar à mão</button>
     <button id="menor">Letra menor</button>
     <button id="maior">Letra maior</button>
     <button id="tema">Fundo escuro</button>
@@ -150,12 +154,12 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 <section id="ajuste" class="painel" hidden><div>
   <h1>Escolher a voz</h1>
   <p>Use o aparelho auditivo, em volume confortável.</p>
-  <button id="calibra" class="cheio">Fazer o teste de voz</button>
+  <button id="calibra" class="cheio">Calibrar voz</button>
   <p>Ou ajuste à mão:</p>
   <label>Quem fala <select id="qualvoz"></select></label>
   <label><span>Tom: <span id="ntom"></span></span><input id="tom" type="range" min="0.6" max="2" step="0.1"></label>
   <label><span>Velocidade: <span id="nvel"></span></span><input id="vel" type="range" min="0.5" max="1.3" step="0.05"></label>
-  <label><span>Pausa entre as palavras: <span id="npausa"></span></span><input id="pausa" type="range" min="0" max="1.2" step="0.1"></label>
+  <label><span>Pausa entre as palavras: <span id="npausa"></span></span><input id="pausa" type="range" min="0" max="0.9" step="0.3"></label>
   <div class="grade"><button id="testar">Ouvir de novo</button><button id="pronto" class="cheio">Pronto</button></div>
 </div></section>
 <section id="calibrar" class="painel" hidden><div>
@@ -184,12 +188,12 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=9"></script>
-<script src="vendor/qrcode.js?v=9"></script>
-<script src="log.js?v=9"></script>
-<script src="voz.js?v=9"></script>
-<script src="leitor.js?v=9"></script>
-<script src="calibrar.js?v=9"></script>
-<script src="tablet.js?v=9"></script>
+<script src="vendor/peerjs.min.js?v=10"></script>
+<script src="vendor/qrcode.js?v=10"></script>
+<script src="log.js?v=10"></script>
+<script src="voz.js?v=10"></script>
+<script src="leitor.js?v=10"></script>
+<script src="calibrar.js?v=10"></script>
+<script src="tablet.js?v=10"></script>
 </body>
 </html>

@@ -34,6 +34,9 @@ function criarLeitor({ aoFalar, aoErro }) {
     if (g.length) saida.push(g.join(' '));
     return saida;
   }
+  // Pausa leve: vírgulas numa frase só, para não quebrar a entonação. Pausas maiores separam a fala em pedaços.
+  const LEVE = 0.3;
+  const comVirgulas = (t) => grupos(t).reduce((a, g) => a + (/[,;:]$/.test(a) ? ' ' : ', ') + g);
   function proximo() {
     clearTimeout(guarda);
     const antes = atual;
@@ -67,8 +70,8 @@ function criarLeitor({ aoFalar, aoErro }) {
     salvar() { localStorage.leitor = JSON.stringify(cfg); },
     // opc: cfg (só para esta frase), inicio e fim (avisos; fim não é chamado se for interrompida)
     ler(texto, el = null, opc = {}) {
-      const pausa = Number((opc.cfg || cfg).pausa) || 0;
-      const ps = pausa ? partes(texto).flatMap(grupos) : partes(texto);
+      const nivel = Number((opc.cfg || cfg).pausa) || 0, pausa = nivel > LEVE ? nivel : 0;
+      const ps = pausa ? partes(texto).flatMap(grupos) : nivel ? partes(texto).map(comVirgulas) : partes(texto);
       ps.forEach((p, i) => fila.push({ texto: p, el, pausa, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
       if (!atual) proximo();
     },

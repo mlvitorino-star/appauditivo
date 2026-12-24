@@ -30,14 +30,14 @@ function lerTudo(on) {
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
 }
-if (!leitor) $('ler').hidden = $('ajustar').hidden = true;
+if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = true;
 else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
   const mostrarCfg = () => {
     $('tom').value = leitor.cfg.tom; $('vel').value = leitor.cfg.vel; $('pausa').value = leitor.cfg.pausa;
     $('ntom').textContent = Number(leitor.cfg.tom).toFixed(1); $('nvel').textContent = Math.round(leitor.cfg.vel * 100) + '%';
-    $('npausa').textContent = Number(leitor.cfg.pausa) ? Number(leitor.cfg.pausa).toFixed(1).replace('.', ',') + ' s' : 'sem pausa';
+    $('npausa').textContent = ['nenhuma', 'leve', 'média', 'longa'][Math.min(3, Math.round(leitor.cfg.pausa / 0.3))];
     leitor.salvar();
   };
   const listar = () => {
@@ -61,6 +61,7 @@ else {
     aoTerminar(r) { Object.assign(leitor.cfg, r); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
   });
   $('calibra').onclick = calibragem.comecar;
+  $('calibrarvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comecar(); };
 }
 
 // ---------- falas na tela ----------
@@ -242,7 +243,7 @@ else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.
 function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=9#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=10#registro'; };
 $('sair').onclick = () => { delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
