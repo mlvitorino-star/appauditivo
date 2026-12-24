@@ -101,6 +101,7 @@ $('entrada').onsubmit = async (e) => {
   nome = $('nome').value.trim();
   if (!nome) return;
   localStorage.nome = nome;
+  localStorage.salaVisita = sala; // para voltar sem ler o QR code de novo
   $('entrada').hidden = true; $('conversa').hidden = false;
   conectar(); manterTelaLigada();
   if (!voz) {
@@ -112,4 +113,4 @@ $('entrada').onsubmit = async (e) => {
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); }
   catch { erro(textoErroVoz('not-allowed')); }
 };
-if (!sala) { $('entrada').hidden = true; erro('Link incompleto. Leia de novo o QR code da tela.'); }
+if (!sala) { $('entrada').hidden = true; $('semsala').hidden = false; }

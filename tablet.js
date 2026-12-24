@@ -127,7 +127,7 @@ let peer, geracao = 0;
 function estado() {
   const nomes = [...new Set([...conexoes.values()].filter((c) => c.nome).map((c) => c.nome))];
   const online = peer && peer.open;
-  $('estado').textContent = nomes.length ? 'Conversando com ' + nomes.join(', ') : online ? 'Pronto. Ninguém entrou ainda.' : 'Conectando…';
+  $('estado').textContent = nomes.length ? 'Com ' + nomes.join(', ') : online ? 'Ninguém entrou' : 'Conectando…';
   $('topo').className = nomes.length ? 'ok' : '';
 }
 function conectar() {
@@ -158,7 +158,7 @@ function conectar() {
       info.visto = Date.now();
       const nome = String(m.nome || '').slice(0, 30) || 'Alguém';
       if (info.nome !== nome) { info.nome = nome; estado(); }
-      if (m.t === 'oi') { $('convite').hidden = true; localStorage.usado = '1'; c.send({ t: 'lendo', on: falando }); }
+      if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
       if (m.t === 'fala') {
         mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final);
@@ -177,12 +177,11 @@ function aviso(t) { $('aviso').textContent = t; $('aviso').hidden = !t; }
 function desenharQR() {
   const q = qrcode(0, 'M');
   q.addData(link()); q.make();
-  $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  $('qr').innerHTML = $('qrinicio').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
 $('abrir').onclick = () => { $('opcoes').hidden = false; };
 $('voltar').onclick = () => { $('opcoes').hidden = true; };
-$('convidar').onclick = () => { $('opcoes').hidden = true; $('convite').hidden = false; };
-$('convite').hidden = !!localStorage.usado; // o QR code só abre sozinho na primeira vez
+$('chamar').onclick = () => { $('convite').hidden = false; };
 const tema = (x) => {
   document.documentElement.dataset.tema = localStorage.tema = x;
   $('tema').textContent = x === 'escuro' ? 'Fundo claro' : 'Fundo escuro';
@@ -231,10 +230,16 @@ const voz = criarVoz({
     $('mic').classList.toggle('on', on);
     $('mic').setAttribute('aria-pressed', on);
     $('mic').querySelector('span').textContent = on ? 'Ouvindo…' : 'Microfone';
-    if (on) $('vazio').textContent = 'Ouvindo… Pode falar.';
+    if (on) $('dica').textContent = 'Ouvindo… Pode falar.';
   },
 });
 if (!voz) $('mic').hidden = true;
 else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.comecar({ porFrase: true }); } };
 
-letra(0); desenharQR(); conectar(); manterTelaLigada();
+// ---------- entrada ----------
+function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
+$('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
+$('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
+$('sair').onclick = () => { delete localStorage.papel; location.reload(); };
+letra(0);
+if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

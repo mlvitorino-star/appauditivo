@@ -23,15 +23,22 @@ input{font-family:inherit;background:var(--cartao);color:var(--texto);border:3px
 #repete{background:var(--destaque);color:#1a1a1a;font-size:26px;font-weight:700;padding:16px 18px;border-radius:16px}
 #erro{background:var(--perigo);color:var(--fundo);padding:14px;border-radius:16px}
 form{display:flex;gap:10px}
+#semsala{margin:auto 0;display:flex;flex-direction:column;gap:18px;font-size:22px}
+#semsala a{color:var(--acao);font-weight:700;padding:14px 0}
 #entrada{flex-direction:column;gap:18px;margin:auto 0}
 </style>
 </head>
 <body>
 <main>
   <div id="erro" role="alert" hidden></div>
+  <section id="semsala" hidden>
+    <h1>Leia o QR code</h1>
+    <p>Abra a câmera do celular e aponte para o código na tela do Osni. Depois toque no link que aparecer.</p>
+    <a href="index.html">Voltar</a>
+  </section>
   <form id="entrada">
-    <h1>Qual é o seu nome?</h1>
-    <p>Ele aparece na tela junto com o que você falar.</p>
+    <h1>Conversar com o Osni</h1>
+    <p>Escreva seu nome. Ele aparece na tela junto com o que você falar.</p>
     <input id="nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome" required>
     <button class="cheio">Entrar</button>
     <p>A voz é convertida em texto pelo serviço do navegador, pela internet.</p>
