@@ -60,7 +60,7 @@ function enviar(m) {
 }
 
 // ---------- voz ----------
-const PARADO = IPHONE ? 'Toque para falar' : 'Segure para falar';
+const PARADO = 'Segure para falar';
 let livre = false, esperando = false;
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
 function esperarTablet(on) {
@@ -77,30 +77,52 @@ const voz = criarVoz({
     $('segurar').textContent = on ? 'Espere…' : PARADO;
     $('livre').textContent = livre ? 'Parar mãos livres' : 'Mãos livres';
   },
-  aoPronto: () => { $('segurar').textContent = IPHONE ? 'Fale agora' : livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
+  aoPronto: () => { $('segurar').textContent = livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
 });
 const b = $('segurar');
 b.addEventListener('contextmenu', (e) => e.preventDefault());
-// iPhone: o Safari só ouve bem começando de um toque simples, sem abrir o microfone antes, uma fala por vez.
-if (IPHONE) {
-  b.onclick = () => {
-    if (b.classList.contains('on')) voz.parar();
-    else { erro(''); voz.comecar({ umaVez: true }); }
-  };
-} else {
-  b.addEventListener('pointerdown', (e) => {
-    if (livre) { voz.parar(); return; }
-    b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
-  });
-  for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { if (!livre) voz.parar(); });
-}
-b.textContent = PARADO;
+b.addEventListener('pointerdown', (e) => {
+  if (livre) { voz.parar(); return; }
+  b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
+});
+for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { if (!livre) voz.parar(); });
 $('livre').onclick = () => {
   if (livre) voz.parar();
   else if (esperando) { esperando = false; $('livre').textContent = 'Mãos livres'; }
   else ligarLivre();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && voz) { esperando = false; voz.parar(); } });
+
+// ---------- iPhone: ditado do teclado ----------
+// O reconhecimento de voz do Safari funciona uma vez e depois só ouve silêncio; o ditado do teclado não passa por ele.
+// Não apaga a caixa enquanto o teclado está aberto, para não atrapalhar o ditado: guarda até onde já foi enviado.
+const PAUSA = 3000;
+let enviado = 0, idFala = null, relogio = 0;
+const novo = () => $('fala').value.slice(enviado).trim();
+function mudouFala() {
+  const total = $('fala').value.length;
+  if (total < enviado) enviado = total; // a pessoa apagou o que já tinha ido
+  clearTimeout(relogio);
+  if (!novo() && !idFala) return;
+  if (!idFala) { idFala = 't' + Date.now().toString(36); registrar('ditado: começou'); }
+  if (novo()) enviar({ id: idFala, texto: novo(), final: false });
+  relogio = setTimeout(fecharFala, PAUSA);
+}
+function fecharFala() {
+  clearTimeout(relogio);
+  const texto = novo();
+  if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', texto.length + 'letras'); }
+  if (texto) idFala = null;
+  enviado = $('fala').value.length;
+}
+function limparFala() { fecharFala(); $('fala').value = ''; enviado = 0; }
+function usarDitado() {
+  for (const id of ['segurar', 'livre', 'digitar', 'previa', 'defeito']) $(id).hidden = true;
+  $('ditado').hidden = $('pronto').hidden = false;
+  $('fala').oninput = mudouFala;
+  $('fala').onblur = limparFala;
+  $('pronto').onclick = limparFala;
+}
 
 $('digitar').onsubmit = (e) => {
   e.preventDefault();
@@ -118,12 +140,12 @@ $('entrada').onsubmit = async (e) => {
   localStorage.salaVisita = sala; // para voltar sem ler o QR code de novo
   $('entrada').hidden = true; $('conversa').hidden = false;
   conectar(); manterTelaLigada();
+  if (IPHONE) { usarDitado(); return; }
   if (!voz) {
     b.hidden = $('livre').hidden = true;
-    erro('Este navegador não reconhece voz. No iPhone use o Safari; no Android, o Chrome. Ou digite abaixo.');
+    erro('Este navegador não reconhece voz. Use o Chrome ou digite abaixo.');
     return;
   }
-  if (IPHONE) { $('livre').hidden = true; return; }
   // Pede o microfone agora, para o aviso de permissão não atrapalhar o "segure para falar".
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach((t) => t.stop()); registrar('permissão: ok'); }
   catch (e) { registrar('permissão: negada', e.name); erro(textoErroVoz('not-allowed')); }

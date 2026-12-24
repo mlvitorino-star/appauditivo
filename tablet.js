@@ -241,7 +241,7 @@ else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.
 function iniciar() { $('inicio').hidden = true; desenharQR(); conectar(); manterTelaLigada(); }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=6'; };
 $('sair').onclick = () => { delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

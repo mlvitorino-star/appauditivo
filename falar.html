@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=5">
+<link rel="stylesheet" href="tema.css?v=6">
 <style>
 body{min-height:100dvh;font-size:19px}
 main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -27,6 +27,9 @@ form{display:flex;gap:10px}
 #semsala a{color:var(--acao);font-weight:700;padding:14px 0}
 #entrada{flex-direction:column;gap:18px;margin:auto 0}
 #defeito{color:var(--acao);font-size:17px;text-align:center;padding:4px}
+#ditado{display:flex;flex-direction:column;gap:12px}
+#fala{width:100%;height:30dvh;min-height:130px;resize:none;font-family:inherit;font-weight:700;font-size:25px;line-height:1.35;background:var(--cartao);color:var(--texto);border:3px solid var(--acao);border-radius:20px;padding:16px}
+#fala::placeholder{color:var(--suave);font-weight:400}
 </style>
 </head>
 <body>
@@ -47,17 +50,22 @@ form{display:flex;gap:10px}
   <section id="conversa" hidden style="display:contents">
     <p id="estado" role="status">Conectando…</p>
     <div id="repete" role="alert" hidden>Repete, por favor!</div>
+    <div id="ditado" hidden>
+      <p><b>Toque na caixa</b> e depois no <b>microfone do teclado</b> (embaixo, à direita). Fale normalmente: o texto vai sozinho.</p>
+      <textarea id="fala" maxlength="20000" placeholder="Toque aqui para falar ou digitar" aria-label="Sua mensagem"></textarea>
+    </div>
     <div id="previa"></div>
     <p id="envio"></p>
+    <button id="pronto" class="cheio" hidden>Enviar agora</button>
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=6">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=5"></script>
-<script src="log.js?v=5"></script>
-<script src="voz.js?v=5"></script>
-<script src="celular.js?v=5"></script>
+<script src="vendor/peerjs.min.js?v=6"></script>
+<script src="log.js?v=6"></script>
+<script src="voz.js?v=6"></script>
+<script src="celular.js?v=6"></script>
 </body>
 </html>
