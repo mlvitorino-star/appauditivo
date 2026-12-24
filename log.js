@@ -1,5 +1,5 @@
 // Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
-const VERSAO = 25;
+const VERSAO = 26;
 const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
 let gravarDepois = 0;
@@ -43,6 +43,7 @@ function dadosAparelho() {
 
 // Uma tela que fica aberta continua na versão antiga: mostra qual é e oferece a nova, sem recarregar sozinha
 // (recarregar no meio da conversa desligaria a voz até alguém tocar na tela).
+document.body.insertAdjacentHTML('beforeend', '<small id="canto" aria-hidden="true">v' + VERSAO + '</small>');
 for (const el of document.querySelectorAll('.versao')) el.textContent = 'Versão ' + VERSAO;
 async function procurarVersao() {
   if (document.hidden || document.getElementById('atualizar')) return;

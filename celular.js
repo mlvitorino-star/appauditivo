@@ -51,15 +51,22 @@ setInterval(() => {
   else if (Date.now() - abrindo > 12000) conectar();
 }, 4000);
 // Botão "pergunta": a entonação não chega ao app, então quem fala avisa. Vale antes, durante ou logo depois da fala.
-let pergunta = false, falando = false, ultimaFala = null, prazo = 0;
+let pergunta = false, falando = false, ultimaFala = null, prazo = 0, parcial = null, tocouPergunta = 0;
 function rotuloPergunta() {
   $('pergunta').querySelector('b').textContent = pergunta ? '✓ Vai como pergunta' : falando ? 'Isto é uma pergunta' : ultimaFala ? 'A última foi pergunta' : 'Vou fazer uma pergunta';
   $('pergunta').querySelector('small').textContent = pergunta ? 'Toque de novo para desfazer' : 'Se for pergunta, toque aqui para ajudar o app';
   $('pergunta').classList.toggle('cheio', pergunta);
   $('pergunta').setAttribute('aria-pressed', pergunta);
 }
-$('pergunta').addEventListener('mousedown', (e) => e.preventDefault()); // não fecha o teclado do iPhone
-$('pergunta').onclick = () => {
+// Reage ao encostar, e não ao soltar: com outro dedo segurando "falar", o Android não avisa o clique.
+// O preventDefault mantém o teclado do iPhone aberto. Nada aqui pode interromper a fala.
+let mouse = false;
+for (const ev of ['mousedown', 'touchstart']) $('pergunta').addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+$('pergunta').addEventListener('pointerdown', (e) => { mouse = e.pointerType === 'mouse'; marcarPergunta(); });
+$('pergunta').onclick = () => { if (mouse) mouse = false; else marcarPergunta(); }; // teclado e leitor de tela
+function marcarPergunta() {
+  tocouPergunta = Date.now();
+  if (soltando) travar();
   if (!pergunta && !falando && ultimaFala) {
     const { id, texto } = ultimaFala, espera = pendentes.get(id);
     ultimaFala = null;
@@ -67,16 +74,16 @@ $('pergunta').onclick = () => {
     if (conectado()) con.send({ t: 'pergunta', quem, nome, id });
     $('previa').textContent = comoPergunta(texto);
     registrar('pergunta: corrigiu a última');
-  } else { pergunta = !pergunta; registrar('pergunta: ' + (pergunta ? 'ligou' : 'desligou')); }
+  } else { pergunta = !pergunta; registrar('pergunta: ' + (pergunta ? 'ligou' : 'desligou')); if (falando && parcial) enviar(parcial); }
   rotuloPergunta();
-};
+}
 function envio() { $('envio').textContent = pendentes.size ? 'Enviando…' : '✓ Apareceu na tela'; }
 function enviar(m) {
   const p = pergunta, msg = { t: 'fala', quem, nome, v: VERSAO, p, ...m };
   if (m.final) { pendentes.set(m.id, msg); envio(); } else $('envio').textContent = '';
   const texto = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
   $('previa').textContent = p ? comoPergunta(texto) : texto;
-  falando = !m.final;
+  falando = !m.final; parcial = m;
   if (m.final) { ultimaFala = p ? null : { id: m.id, texto }; pergunta = false; clearTimeout(prazo); prazo = setTimeout(() => { ultimaFala = null; rotuloPergunta(); }, 15000); }
   rotuloPergunta();
   $('previa').scrollTop = $('previa').scrollHeight;
@@ -87,6 +94,15 @@ function enviar(m) {
 const PARADO = 'Segure para falar';
 let direto = null; // fala direta no iPhone, ver abaixo
 let livre = false, esperando = false;
+// Quem segura para falar e tira o dedo para tocar em "pergunta" continua sendo ouvido: a fala só para um pouco
+// depois de soltar e, se tocou em "pergunta" nesse meio tempo, segue até 3 s de silêncio ou um toque no botão.
+let soltando = 0, travado = 0;
+function travar() {
+  clearTimeout(soltando); soltando = 0;
+  clearTimeout(travado); travado = setTimeout(() => voz.parar(), 3000);
+  $('segurar').textContent = 'Continue falando (toque para parar)';
+}
+function soltou() { clearTimeout(soltando); soltando = setTimeout(() => { soltando = 0; voz.parar(); }, 700); }
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
 function esperarTablet(on) {
   if (direto) { direto.ignorar = on; return; }
@@ -95,24 +111,31 @@ function esperarTablet(on) {
 }
 function ligarLivre() { erro(''); livre = true; voz.comecar({ porFrase: true }); }
 const voz = criarVoz({
-  aoTexto: enviar,
-  aoErro: (c) => erro(textoErroVoz(c)),
+  aoTexto: (m) => { enviar(m); if (travado && !m.final) travar(); },
+  aoErro: (c) => { falando = false; rotuloPergunta(); erro(textoErroVoz(c)); },
   aoEstado: (on) => {
-    if (!on) livre = false;
+    if (!on) { livre = false; clearTimeout(soltando); clearTimeout(travado); soltando = travado = 0; }
+    else if (!livre) { ultimaFala = parcial = null; falando = true; rotuloPergunta(); } // o botão passa a valer para esta fala
     $('segurar').classList.toggle('on', on);
     $('segurar').textContent = on ? 'Espere…' : PARADO;
     $('livre').textContent = livre ? 'Parar mãos livres' : 'Mãos livres';
   },
-  aoPronto: () => { $('segurar').textContent = livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
+  aoPronto: () => { if (!travado) $('segurar').textContent = livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
 });
 const b = $('segurar');
 b.addEventListener('contextmenu', (e) => e.preventDefault());
 b.addEventListener('pointerdown', (e) => {
-  if (livre) { voz.parar(); return; }
+  if (livre || travado) { voz.parar(); return; }
+  clearTimeout(soltando); soltando = 0;
   b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
 });
-for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, () => { if (!livre) voz.parar(); });
+for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, (e) => {
+  if (livre || travado || !$('segurar').classList.contains('on')) return;
+  soltou();
+  if (ev === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('#pergunta')) marcarPergunta(); // deslizou o dedo até lá
+});
 $('livre').onclick = () => {
+  if (soltando || travado) voz.parar();
   if (livre) voz.parar();
   else if (esperando) { esperando = false; $('livre').textContent = 'Mãos livres'; }
   else ligarLivre();
@@ -166,7 +189,10 @@ function usarDitado() {
   $('defeito').textContent = 'Ver e mandar o registro'; $('defeito').href += '#registro';
   $('ditado').hidden = $('pronto').hidden = false;
   $('fala').oninput = mudouFala;
-  $('fala').onblur = limparFala;
+  $('fala').onblur = () => {
+    if (Date.now() - tocouPergunta < 600) setTimeout(() => $('fala').focus()); // foi o toque em "pergunta": a fala continua
+    else limparFala();
+  };
   $('pronto').onclick = () => (direto ? fecharFala() : limparFala());
   if (window.webkitSpeechRecognition) { $('direto').hidden = false; $('direto').onclick = () => (direto ? pararDireto() : falarDireto()); }
 }

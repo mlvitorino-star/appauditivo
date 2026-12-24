@@ -17,3 +17,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:5px solid 
 button svg{width:1.4em;height:1.4em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .cheio{background:var(--acao);color:var(--sobre)}
 .amarelo{background:var(--destaque);color:#1a1a1a;border-color:var(--destaque)}
+
+#canto{position:fixed;top:calc(2px + env(safe-area-inset-top));right:6px;z-index:99;font-size:12px;line-height:1;color:#808080;pointer-events:none}
