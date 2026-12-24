@@ -14,7 +14,17 @@ const CHAMADO = listaDe('pai papai vô vovô osni'); // quem está ouvindo: "obr
 const RESPOSTA = listaDe('sim não claro olha ah bom certo'); // "sim, eu vou"
 const PEDIDO = listaDe('me liga avisa vem traz pega fala'); // "quando chegar, me liga"
 const CUMPRIMENTO = /^(oi|olá|bom|boa)$/;
-const PERGUNTA = /^(qual|quais|cadê|quer|você quer|vocês querem|será que|que horas|por que)( |$)|^(oi|olá|bom dia|boa tarde|boa noite)(,| ).*tudo (bem|bom)( com .*|, \S+)?$|, né$/i;
+// Só o que é quase sempre pergunta. "Você vai", "você tem" e "está tudo bem" ficam de fora: podem ser afirmação.
+const PERGUNTAS = [
+  /^((e|mas|pai|osni|oi pai|oi),? )?(qual|quais|cadê|quer|será que|que horas|que dia|por que|(o )?que (você|vocês|é isso|foi|houve|aconteceu)|de quem|com quem|para onde|pra onde)( |$)/i,
+  /^((e|mas|pai|osni|oi pai|oi),? )?(você|vocês|cê) (quer|querem|já|viu|viram|tomou|comeu|dormiu|lembra|lembram|sabe|sabem|pode|podem|consegue|conseguem|gosta|gostou|gostaram|entendeu|ouviu|precisa de|está bem|tá bem|está ouvindo|tá ouvindo|está me ouvindo|tá me ouvindo)( |$)/i,
+  /^((e|mas|pai|osni|oi pai|oi),? )?(onde|como|quem|quanto|quantos|quantas) (você|vocês|é|está|tá|foi|fica|vai|custa|que é|que está|que foi)( [^ ,]+){0,4}$/i,
+  /^quando (você|vocês|é|vai|foi)(?!.* \S+[aei]r( |$))( [^ ,]+){0,4}$/i,
+  /^(já|vamos) (tomou|comeu|almoçou|jantou|dormiu|chegou)( [^ ,]+){0,4}$/i,
+  /^(oi|olá|bom dia|boa tarde|boa noite)(,| ).*tudo (bem|bom)( com .*|, \S+)?$/i,
+  /(, né| hein| não é| ou não)$/i,
+];
+const PERGUNTA = { test: (f) => PERGUNTAS.some((r) => r.test(f)) };
 // Para o registro: só quantidades, nunca o texto.
 const resumoPausas = (t) => t.trim().split(/\s+/).length + ' palavras, pausas longas ' + (t.match(/\n/g) || []).length + ' curtas ' + (t.match(/\t/g) || []).length +
   ', vírgulas ' + (t.match(/,/g) || []).length + ' pontos ' + (t.match(/[.!?](?=\s|$)/g) || []).length;
