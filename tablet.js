@@ -40,7 +40,7 @@ function lerTudo(on) {
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
 }
-if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = true;
+if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('vozatual').hidden = true;
 else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
@@ -58,7 +58,7 @@ else {
   speechSynthesis.addEventListener?.('voiceschanged', listar);
   listar(); mostrarCfg();
   $('ler').onclick = () => { aviso(''); lerTudo(!lendoTudo); if (!lendoTudo) leitor.parar(); else leitor.ler('Voz ligada.'); };
-  $('ajustar').onclick = () => { listar(); $('opcoes').hidden = true; $('ajuste').hidden = false; };
+  $('ajustar').onclick = () => { guardarVoz(false); listar(); $('opcoes').hidden = true; $('ajuste').hidden = false; };
   $('pronto').onclick = () => { leitor.parar(); $('ajuste').hidden = true; };
   $('testar').onclick = exemplo;
   $('qualvoz').onchange = () => { leitor.cfg.voz = $('qualvoz').value; mostrarCfg(); exemplo(); };
@@ -66,13 +66,66 @@ else {
     $(k).oninput = () => { leitor.cfg[k] = Number($(k).value); mostrarCfg(); };
     $(k).onchange = exemplo;
   }
+  // ---------- vozes guardadas ----------
+  // Guardadas pelo botão ou sozinhas, antes de qualquer troca, para sempre dar para voltar. Só neste aparelho.
+  const MAX_SOZINHAS = 8;
+  let guardadas = [];
+  try { guardadas = JSON.parse(localStorage.vozesGuardadas || '[]'); } catch {}
+  const mesma = (a, b) => ['voz', 'tom', 'vel', 'pausa'].every((k) => a[k] === b[k]);
+  const quando = (ms) => {
+    const d = new Date(ms);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  };
+  function guardarVoz(pedida) {
+    const { voz, tom, vel, pausa } = leitor.cfg, nova = { voz, tom, vel, pausa, hora: Date.now(), pedida };
+    const igual = guardadas.find((g) => mesma(g, nova));
+    if (igual && !pedida) return; // já dá para voltar a ela
+    guardadas = [nova, ...guardadas.filter((g) => g !== igual)];
+    let sozinhas = 0;
+    guardadas = guardadas.filter((g) => g.pedida || ++sozinhas <= MAX_SOZINHAS); // as pedidas nunca somem
+    localStorage.vozesGuardadas = JSON.stringify(guardadas);
+    anotarTeste((pedida ? 'pediu para guardar' : 'guardou sozinho') + ' a voz atual: tom' + tom + ' vel' + vel + ' pausa' + pausa);
+  }
+  const jeito = (g) => 'Voz ' + (g.tom < 0.9 ? 'grave' : g.tom > 1.2 ? 'aguda' : 'normal') + ', velocidade ' + Math.round(g.vel * 100) + '%';
+  function listarGuardadas() {
+    $('listavozes').replaceChildren(...guardadas.map((g) => {
+      const item = document.createElement('div'), titulo = document.createElement('b'), texto = document.createElement('p');
+      const botoes = document.createElement('div'), ouvir = document.createElement('button'), usar = document.createElement('button');
+      const emUso = mesma(g, leitor.cfg);
+      item.className = 'guardada'; botoes.className = 'grade';
+      titulo.textContent = (g.pedida ? '★ ' : '') + 'Voz de ' + quando(g.hora);
+      texto.textContent = jeito(g) + (g.pedida ? '' : '. Guardada sozinha, antes de uma troca.');
+      ouvir.textContent = 'Ouvir';
+      ouvir.onclick = () => { leitor.parar(); leitor.ler(EXEMPLO, null, { cfg: g }); };
+      usar.textContent = emUso ? '✓ Em uso' : 'Voltar para esta'; usar.className = 'cheio'; usar.disabled = emUso;
+      usar.onclick = () => {
+        guardarVoz(false);
+        const { voz, tom, vel, pausa } = g;
+        Object.assign(leitor.cfg, { voz, tom, vel, pausa });
+        listar(); mostrarCfg(); listarGuardadas(); lerTudo(true);
+        anotarTeste('voltou para a voz de ' + quando(g.hora) + ': tom' + tom + ' vel' + vel + ' pausa' + pausa);
+        leitor.parar(); leitor.ler('Pronto. Esta é a sua voz de novo.');
+      };
+      botoes.append(ouvir, usar); item.append(titulo, texto, botoes);
+      return item;
+    }));
+    $('semvozes').hidden = guardadas.length > 0;
+  }
+  $('guardarvoz').onclick = () => {
+    guardarVoz(true);
+    $('guardarvoz').textContent = '✓ Guardada às ' + quando(Date.now()).slice(-5);
+    setTimeout(() => { $('guardarvoz').textContent = 'Guardar a voz atual'; }, 3000);
+  };
+  $('verguardadas').onclick = () => { listarGuardadas(); $('opcoes').hidden = true; $('guardadas').hidden = false; };
+  $('fecharguardadas').onclick = () => { leitor.parar(); $('guardadas').hidden = true; };
+
   const calibragem = criarCalibragem({
     leitor,
-    aoTerminar(r) { Object.assign(leitor.cfg, r); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
+    aoTerminar(r) { guardarVoz(false); Object.assign(leitor.cfg, r); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
   });
-  $('calibra').onclick = calibragem.comecar;
+  $('calibra').onclick = () => { guardarVoz(false); calibragem.comecar(); };
   $('compararvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comparar(); };
-  $('calibrarvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comecar(); };
+  $('calibrarvoz').onclick = () => { guardarVoz(false); $('opcoes').hidden = true; calibragem.comecar(); };
 }
 
 // ---------- falas na tela ----------
@@ -284,7 +337,7 @@ if (!voz) $('mic').hidden = true;
 else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.comecar({ porFrase: true }); } };
 
 // ---------- botão voltar do aparelho: fecha o painel aberto em vez de sair do app ----------
-const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar'].map($);
+const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar', 'guardadas'].map($);
 const algumAberto = () => paineis.some((p) => !p.hidden);
 const vigia = new MutationObserver(() => {
   if (algumAberto()) { if (!history.state?.painel) history.pushState({ painel: true }, ''); }
@@ -293,7 +346,7 @@ const vigia = new MutationObserver(() => {
 for (const p of paineis) vigia.observe(p, { attributes: true, attributeFilter: ['hidden'] });
 addEventListener('popstate', () => {
   if (!$('calibrar').hidden) $('csair').click();
-  if (!$('ajuste').hidden) leitor?.parar();
+  if (!$('ajuste').hidden || !$('guardadas').hidden) leitor?.parar();
   for (const p of paineis) p.hidden = true;
 });
 if (history.state?.painel) history.replaceState(null, '');
@@ -313,7 +366,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=14#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=15#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
