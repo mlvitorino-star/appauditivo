@@ -193,7 +193,7 @@ function usarDitado() {
     if (Date.now() - tocouPergunta < 600) setTimeout(() => $('fala').focus()); // foi o toque em "pergunta": a fala continua
     else limparFala();
   };
-  $('pronto').onclick = () => (direto ? fecharFala() : limparFala());
+  $('pronto').onclick = () => setTimeout(() => (direto ? fecharFala() : limparFala()), 800); // a última palavra ainda pode estar chegando
   if (window.webkitSpeechRecognition) { $('direto').hidden = false; $('direto').onclick = () => (direto ? pararDireto() : falarDireto()); }
 }
 
@@ -220,8 +220,7 @@ function falarDireto() {
       if (direto !== eu) return;
       ouviuNesta = eu.ouviu = true;
       $('fala').value = base + Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
-      if (eu.ignorar) enviado = tamanho = $('fala').value.length; // é a voz do tablet lendo, não a pessoa
-      else mudouFala();
+      mudouFala(); // se for só a voz do tablet lendo, o tablet reconhece e ignora
     };
     rec.onerror = (e) => { if (direto === eu && e.error === 'not-allowed') { pararDireto(); erro(textoErroVoz('not-allowed')); } };
     rec.onend = () => {
