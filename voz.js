@@ -7,11 +7,12 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
   let id = null, pronto = '', atual = '';
   // Um intervalo sem palavras novas é uma pausa de quem fala: longa vira quebra de linha; curta, tabulação (vírgula em pontuar.js).
   const RESPIRO_FALA = 900, SOPRO_FALA = 600;
-  let cortesFala = new Map(), ditas = 0, ultimaPalavra = 0;
+  let maiorIntervalo = 0, cortesFala = new Map(), ditas = 0, ultimaPalavra = 0;
   function comCortes(t) {
     const w = t.split(' '), agora = Date.now();
     if (w.length > ditas) {
       const parou = agora - ultimaPalavra;
+      if (ditas) maiorIntervalo = Math.max(maiorIntervalo, parou);
       if (ditas && parou > SOPRO_FALA) cortesFala.set(ditas, parou > RESPIRO_FALA ? '\n' : '\t');
       ultimaPalavra = agora;
     }
@@ -22,7 +23,8 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
   const junta = () => (pronto + '\n' + atual).trim(); // cada pausa vira uma linha nova
   function fecha() {
     const t = junta();
-    registrar('frase pronta', t.length + 'letras');
+    registrar('frase pronta', t.length + 'letras, ' + resumoPausas(t) + ', maior intervalo ' + maiorIntervalo + 'ms');
+    maiorIntervalo = 0;
     if (t) aoTexto({ id, texto: t, final: true });
     else if (!porFrase && !falhouAgora) aoErro('vazio');
     id = null; pronto = ''; atual = '';

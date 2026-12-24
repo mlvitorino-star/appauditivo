@@ -180,7 +180,7 @@ function chamarAtencao(el) {
   navigator.vibrate?.([250, 120, 250]);
 }
 
-function mostrar(quem, nome, id, texto, final, hora = Date.now()) {
+function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO) {
   const chave = quem + ':' + id;
   let el = elementos.get(chave);
   if (!el) {
@@ -212,7 +212,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now()) {
     }
   }
   if (el.dataset.final) return;
-  if (final) { el.dataset.final = '1'; texto = pontuar(texto); } else texto = pontuarParcial(texto);
+  if (final) { el.dataset.final = '1'; const cru = texto; texto = pontuar(texto); if (!restaurando) registrar('chegou de v' + versao, resumoPausas(cru) + ' => ' + resumoPausas(texto)); } else texto = pontuarParcial(texto);
   el.classList.add('fala'); el.classList.toggle('parcial', !final);
   el.querySelector('b').textContent = nome;
   el.texto = texto;
@@ -269,7 +269,7 @@ function conectar() {
       if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
       if (m.t === 'fala') {
-        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final);
+        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga');
         if (m.final) c.send({ t: 'ok', id: m.id });
       }
     });
@@ -375,7 +375,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=20#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=21#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

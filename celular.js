@@ -52,7 +52,7 @@ setInterval(() => {
 }, 4000);
 function envio() { $('envio').textContent = pendentes.size ? 'Enviando…' : '✓ Apareceu na tela'; }
 function enviar(m) {
-  const msg = { t: 'fala', quem, nome, ...m };
+  const msg = { t: 'fala', quem, nome, v: VERSAO, ...m };
   if (m.final) { pendentes.set(m.id, msg); envio(); } else $('envio').textContent = '';
   $('previa').textContent = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
   $('previa').scrollTop = $('previa').scrollHeight;
@@ -128,7 +128,7 @@ function mudouFala() {
 function fecharFala() {
   clearTimeout(relogio);
   const texto = comPausas();
-  if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', texto.length + 'letras'); }
+  if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', resumoPausas(texto)); }
   if (texto) idFala = null;
   enviado = $('fala').value.length;
   cortes = new Map(); palavras = 0;

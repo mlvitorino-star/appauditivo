@@ -23,14 +23,14 @@ function criarLeitor({ aoFalar, aoErro }) {
   // Pausas só onde uma pessoa respiraria: na pontuação e, em trecho comprido sem ela, antes de "e", "mas", "com", "para"...
   const RESPIRA = /^(e|mas|porque|quando|que|então|depois|se)$/i;
   const EMENDA = /^(com|para|pra|na|no|em|de|do|da)$/i;
-  function grupos(t) {
+  function grupos(t, respira) {
     const saida = [];
     let g = [];
     const palavras = t.split(' ');
     for (const [i, w] of palavras.entries()) {
-      if ((g.length >= 6 && RESPIRA.test(w)) || (g.length >= 8 && EMENDA.test(w) && palavras.length - i >= 3)) { saida.push(g.join(' ')); g = []; }
+      if (respira && ((g.length >= 6 && RESPIRA.test(w)) || (g.length >= 8 && EMENDA.test(w) && palavras.length - i >= 3))) { saida.push(g.join(' ')); g = []; }
       g.push(w);
-      if (g.length >= 4 && /[,;:]$/.test(w)) { saida.push(g.join(' ')); g = []; }
+      if (/[,;:]$/.test(w)) { saida.push(g.join(' ')); g = []; }
     }
     if (g.length) saida.push(g.join(' '));
     return saida;
@@ -88,10 +88,12 @@ function criarLeitor({ aoFalar, aoErro }) {
     // opc: cfg (só para esta frase), inicio e fim (avisos; fim não é chamado se for interrompida)
     ler(texto, el = null, opc = {}) {
       const usa = opc.cfg || cfg, pausa = Number(usa.pausa) || 0;
-      // Entre frases o respiro é maior do que dentro delas, e existe mesmo com "Pausa: nenhuma".
-      const entre = Math.max(0.5, pausa * 2);
-      const ps = gravada(usa.voz) ? [texto] : pausa ? partes(texto).flatMap(grupos) : partes(texto);
-      ps.forEach((p, i) => fila.push({ texto: p, el, pausa: i === ps.length - 1 || /[.!?…]$/.test(p) ? entre : pausa, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
+      // Pausa de verdade no ponto e na vírgula, mesmo com "Pausa: nenhuma"; o ajuste só aumenta.
+      const noPonto = Math.max(1, pausa * 2.5), naVirgula = Math.max(0.5, pausa * 1.5);
+      const ps = gravada(usa.voz) ? [{ texto, pausa: noPonto }] : partes(texto).flatMap((frase) => grupos(frase, pausa > 0)
+        .map((g, i, todos) => ({ texto: g, pausa: i === todos.length - 1 ? noPonto : /[,;:]$/.test(g) ? naVirgula : pausa })));
+      if (el) registrar('leitura', ps.length + ' trechos, pausas ' + ps.map((p) => p.pausa.toFixed(1)).join(' ') + ' | vel' + usa.vel + ' pausa' + pausa);
+      ps.forEach((p, i) => fila.push({ ...p, el, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
       if (!atual) proximo();
     },
     parar() { fila.length = 0; if (atual) { calar(); proximo(); } },

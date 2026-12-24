@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=20">
+<link rel="stylesheet" href="tema.css?v=21">
 <style>
 body{min-height:100dvh;font-size:19px}
 main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -46,6 +46,7 @@ form{display:flex;gap:10px}
     <input id="nome" maxlength="30" autocomplete="given-name" aria-label="Seu nome" required>
     <button class="cheio">Entrar</button>
     <p>A voz é convertida em texto pelo serviço do navegador, pela internet.</p>
+    <p class="versao"></p>
   </form>
   <section id="conversa" hidden style="display:contents">
     <p id="estado" role="status">Conectando…</p>
@@ -60,13 +61,13 @@ form{display:flex;gap:10px}
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html?v=20">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=21">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=20"></script>
-<script src="log.js?v=20"></script>
-<script src="voz.js?v=20"></script>
-<script src="pontuar.js?v=20"></script>
-<script src="celular.js?v=20"></script>
+<script src="vendor/peerjs.min.js?v=21"></script>
+<script src="log.js?v=21"></script>
+<script src="voz.js?v=21"></script>
+<script src="pontuar.js?v=21"></script>
+<script src="celular.js?v=21"></script>
 </body>
 </html>

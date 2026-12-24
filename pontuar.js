@@ -15,6 +15,9 @@ const RESPOSTA = listaDe('sim não claro olha ah bom certo'); // "sim, eu vou"
 const PEDIDO = listaDe('me liga avisa vem traz pega fala'); // "quando chegar, me liga"
 const CUMPRIMENTO = /^(oi|olá|bom|boa)$/;
 const PERGUNTA = /^(qual|quais|cadê|quer|você quer|vocês querem|será que|que horas|por que)( |$)|^(oi|olá|bom dia|boa tarde|boa noite)(,| ).*tudo (bem|bom)( com .*|, \S+)?$|, né$/i;
+// Para o registro: só quantidades, nunca o texto.
+const resumoPausas = (t) => t.trim().split(/\s+/).length + ' palavras, pausas longas ' + (t.match(/\n/g) || []).length + ' curtas ' + (t.match(/\t/g) || []).length +
+  ', vírgulas ' + (t.match(/,/g) || []).length + ' pontos ' + (t.match(/[.!?](?=\s|$)/g) || []).length;
 const limpa = (w) => (w || '').toLowerCase().replace(/[^\p{L}]/gu, '');
 
 function pontuarTrecho(t) {
@@ -26,7 +29,9 @@ function pontuarTrecho(t) {
     const p = limpa(palavra), antes = limpa(w[i - 1]), depois = limpa(w[i + 1]), n = g.length - desde, resta = w.length - i;
     const inicio = limpa(g[desde]), primeira = limpa(g[0]);
     const eDepois = /^(depois|aí|então)$/.test(antes) && limpa(w[i - 2]) === 'e'; // "e depois eu passo" anda junto
-    if (n && g.length === 1 && (CHAMADO.has(antes) || (RESPOSTA.has(antes) && (IDEIA.has(p) || CHAMADO.has(p))))) virgula();
+    // Respirou e começou outra ideia: ponto, menos depois de "quando..." e "se...".
+    if (!n && g.length >= 4 && resta > 1 && IDEIA.has(p) && !/^(quando|se)$/.test(primeira)) { g.push(g.pop().replace(/[,;:]$/, '')); fecha(); }
+    else if (n && g.length === 1 && (CHAMADO.has(antes) || (RESPOSTA.has(antes) && (IDEIA.has(p) || CHAMADO.has(p))))) virgula();
     else if (n && !PRENDE.has(antes) && !eDepois) {
       const nova = IDEIA.has(p) || (p === 'a' && depois === 'gente');
       const porfavor = p === 'por' && depois === 'favor';

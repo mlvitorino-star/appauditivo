@@ -1,5 +1,5 @@
 // Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
-const VERSAO = 20;
+const VERSAO = 21;
 const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
 let gravarDepois = 0;
@@ -40,3 +40,22 @@ function dadosAparelho() {
     'SpeechRecognition=' + !!window.SpeechRecognition + ' webkit=' + !!window.webkitSpeechRecognition + ' microfone=' + !!navigator.mediaDevices?.getUserMedia,
   ].join('\n');
 }
+
+// Uma tela que fica aberta continua na versão antiga: mostra qual é e oferece a nova, sem recarregar sozinha
+// (recarregar no meio da conversa desligaria a voz até alguém tocar na tela).
+for (const el of document.querySelectorAll('.versao')) el.textContent = 'Versão ' + VERSAO;
+async function procurarVersao() {
+  if (document.hidden || document.getElementById('atualizar')) return;
+  try {
+    const nova = Number((await (await fetch('log.js?t=' + Date.now(), { cache: 'no-store' })).text()).match(/VERSAO = (\d+)/)?.[1]);
+    if (!(nova > VERSAO)) return;
+    const b = document.createElement('button');
+    b.id = 'atualizar'; b.className = 'cheio'; b.textContent = 'Atualizar o app';
+    b.onclick = () => { location.href = location.pathname + '?v=' + nova + location.hash; };
+    document.body.prepend(b);
+    registrar('versão nova disponível', nova);
+  } catch {}
+}
+setTimeout(procurarVersao, 5000);
+setInterval(procurarVersao, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', procurarVersao);
