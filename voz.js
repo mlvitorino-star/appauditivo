@@ -5,6 +5,19 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
   if (!SR) return null;
   let falhouAgora = false, querendo = false, porFrase = false, umaVez = false, rec = null;
   let id = null, pronto = '', atual = '';
+  // Um intervalo sem palavras novas é uma pausa de quem fala: vira quebra de linha, como no ditado do iPhone.
+  const RESPIRO_FALA = 900;
+  let cortesFala = [], ditas = 0, ultimaPalavra = 0;
+  function comCortes(t) {
+    const w = t.split(' '), agora = Date.now();
+    if (w.length > ditas) {
+      if (ditas && agora - ultimaPalavra > RESPIRO_FALA) cortesFala.push(ditas);
+      ultimaPalavra = agora;
+    }
+    ditas = w.length;
+    cortesFala = cortesFala.filter((c) => c < ditas);
+    return w.map((x, i) => (i ? (cortesFala.includes(i) ? '\n' : ' ') : '') + x).join('');
+  }
 
   const junta = () => (pronto + '\n' + atual).trim(); // cada pausa vira uma linha nova
   function fecha() {
@@ -19,11 +32,12 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
     const eu = rec = new SR();
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     let falhou = false;
-    falhouAgora = false;
+    falhouAgora = false; cortesFala = []; ditas = 0;
     vigiarVoz(rec, 'voz');
     rec.onstart = rec.onaudiostart = () => { if (querendo && rec === eu) aoPronto?.(); };
     rec.onresult = (e) => {
-      atual = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      const dito = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      atual = dito && comCortes(dito);
       if (junta()) aoTexto({ id, texto: junta(), final: false });
     };
     rec.onerror = (e) => {

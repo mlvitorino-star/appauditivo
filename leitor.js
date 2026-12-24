@@ -20,13 +20,15 @@ function criarLeitor({ aoFalar, aoErro }) {
     if (p) saida.push(p);
     return saida.filter(Boolean);
   }
-  // Pausas só onde uma pessoa respiraria: na pontuação e, em frase comprida, antes de "e", "mas", "porque"...
+  // Pausas só onde uma pessoa respiraria: na pontuação e, em trecho comprido sem ela, antes de "e", "mas", "com", "para"...
   const RESPIRA = /^(e|mas|porque|quando|que|então|depois|se)$/i;
+  const EMENDA = /^(com|para|pra|na|no|em|de|do|da)$/i;
   function grupos(t) {
     const saida = [];
     let g = [];
-    for (const w of t.split(' ')) {
-      if (g.length >= 6 && RESPIRA.test(w)) { saida.push(g.join(' ')); g = []; }
+    const palavras = t.split(' ');
+    for (const [i, w] of palavras.entries()) {
+      if ((g.length >= 6 && RESPIRA.test(w)) || (g.length >= 8 && EMENDA.test(w) && palavras.length - i >= 3)) { saida.push(g.join(' ')); g = []; }
       g.push(w);
       if (g.length >= 4 && /[,;:]$/.test(w)) { saida.push(g.join(' ')); g = []; }
     }
@@ -86,8 +88,10 @@ function criarLeitor({ aoFalar, aoErro }) {
     // opc: cfg (só para esta frase), inicio e fim (avisos; fim não é chamado se for interrompida)
     ler(texto, el = null, opc = {}) {
       const usa = opc.cfg || cfg, pausa = Number(usa.pausa) || 0;
+      // Entre frases o respiro é maior do que dentro delas, e existe mesmo com "Pausa: nenhuma".
+      const entre = Math.max(0.5, pausa * 2);
       const ps = gravada(usa.voz) ? [texto] : pausa ? partes(texto).flatMap(grupos) : partes(texto);
-      ps.forEach((p, i) => fila.push({ texto: p, el, pausa, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
+      ps.forEach((p, i) => fila.push({ texto: p, el, pausa: i === ps.length - 1 || /[.!?…]$/.test(p) ? entre : pausa, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
       if (!atual) proximo();
     },
     parar() { fila.length = 0; if (atual) { calar(); proximo(); } },
