@@ -113,7 +113,7 @@ function decidir(p) {
 
 function criarCalibragem({ leitor, aoTerminar }) {
   const $ = (id) => document.getElementById(id);
-  let passo, atual, par, frase, rodada, ordem, resultado, uris = [], tempos = [0, 0], repetiu = 0, frases = [];
+  let passo, atual, par, frase, rodada, ordem, resultado, nota, uris = [], tempos = [0, 0], repetiu = 0, frases = [];
   let prova = null, quando = 0, vez = 0; // vez muda a cada tela, para sons atrasados não mexerem na tela seguinte
   const LETRAS = 'ABCDEFGH';
 // Som de acerto (duas notas subindo) e de erro (uma nota grave descendo), em notas médias, mais fáceis de ouvir.
@@ -271,6 +271,7 @@ function tocarSom(certo) {
     const linhas = placar.map(([a, n], v) => 'Voz ' + LETRAS[v] + ': ' + (n ? 'acertou ' + a + ' de ' + n : 'não precisou testar'));
     anotarTeste('resultado: ' + linhas.join('; ') + ' | ficou ' + LETRAS[d.vencedora] + ' = ' + desc(resultado));
     const [a, n] = placar[d.vencedora];
+    nota = { ok: a, n };
     prova = null; guardarProva();
     tela('cfim');
     // As vozes neurais ainda não leem mensagens novas, então só a do aparelho pode ser guardada.
@@ -343,7 +344,7 @@ function tocarSom(certo) {
     anotarTeste(resultado ? 'saiu SEM guardar' : prova ? 'parou na frase ' + (prova.pos + 1) + ', para continuar depois' : 'saiu no meio, na comparação ' + rodada);
     fechar();
   };
-  $('cusar').onclick = () => { anotarTeste('guardou'); fechar(); aoTerminar(resultado); };
-  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=16#registro'; };
+  $('cusar').onclick = () => { anotarTeste('guardou'); fechar(); aoTerminar(resultado, nota); };
+  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=17#registro'; };
   return { comecar, comparar };
 }

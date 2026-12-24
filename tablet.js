@@ -40,7 +40,7 @@ function lerTudo(on) {
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
 }
-if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('vozatual').hidden = true;
+if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('verguardadas').hidden = true;
 else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
@@ -67,7 +67,7 @@ else {
     $(k).onchange = exemplo;
   }
   // ---------- vozes guardadas ----------
-  // Guardadas pelo botão ou sozinhas, antes de qualquer troca, para sempre dar para voltar. Só neste aparelho.
+  // As que a pessoa guarda no fim do teste e, sozinhas, as em uso antes de qualquer troca, para sempre dar para voltar. Só neste aparelho.
   const MAX_SOZINHAS = 8;
   let guardadas = [];
   try { guardadas = JSON.parse(localStorage.vozesGuardadas || '[]'); } catch {}
@@ -76,20 +76,32 @@ else {
     const d = new Date(ms);
     return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   };
-  function guardarVoz(pedida) {
+  function guardarVoz(pedida, nota) {
     const { voz, tom, vel, pausa } = leitor.cfg, nova = { voz, tom, vel, pausa, hora: Date.now(), pedida };
     const igual = guardadas.find((g) => mesma(g, nova));
     if (igual && !pedida) return; // já dá para voltar a ela
+    nova.nota = nota || igual?.nota;
     guardadas = [nova, ...guardadas.filter((g) => g !== igual)];
     let sozinhas = 0;
     guardadas = guardadas.filter((g) => g.pedida || ++sozinhas <= MAX_SOZINHAS); // as pedidas nunca somem
     localStorage.vozesGuardadas = JSON.stringify(guardadas);
-    anotarTeste((pedida ? 'pediu para guardar' : 'guardou sozinho') + ' a voz atual: tom' + tom + ' vel' + vel + ' pausa' + pausa);
+    anotarTeste((pedida ? 'guardou' : 'guardou sozinho') + ' nas vozes anteriores: tom' + tom + ' vel' + vel + ' pausa' + pausa);
   }
+  // Vozes guardadas antes de existir a nota: procura o acerto no registro dos testes.
+  function notaDoRegistro(g) {
+    for (const linha of [...testes].reverse()) {
+      const [, letra, ajuste] = linha.match(/\| ficou ([A-H]) = V\d+ (.*)$/) || [];
+      if (!ajuste || !(ajuste + ' ').startsWith('tom' + g.tom + ' vel' + g.vel + ' ')) continue;
+      const [, ok, n] = linha.match('Voz ' + letra + ': acertou (\\d+) de (\\d+)') || [];
+      if (Number(n)) return { ok: Number(ok), n: Number(n) };
+    }
+  }
+  const acerto = (g) => g.nota ? 'Acertou ' + Math.round(100 * g.nota.ok / g.nota.n) + '% (' + g.nota.ok + ' de ' + g.nota.n + ' frases)' : 'Sem teste de acerto';
   const jeito = (g) => 'Voz ' + (g.tom < 0.9 ? 'grave' : g.tom > 1.2 ? 'aguda' : 'normal') + ', velocidade ' + Math.round(g.vel * 100) + '%';
   function listarGuardadas() {
     $('listavozes').replaceChildren(...guardadas.map((g) => {
-      const item = document.createElement('div'), titulo = document.createElement('b'), texto = document.createElement('p');
+      const item = document.createElement('div'), titulo = document.createElement('b'), texto = document.createElement('p'), pontos = document.createElement('p');
+      pontos.className = 'acerto'; pontos.textContent = acerto(g);
       const botoes = document.createElement('div'), ouvir = document.createElement('button'), usar = document.createElement('button');
       const emUso = mesma(g, leitor.cfg);
       item.className = 'guardada'; botoes.className = 'grade';
@@ -106,23 +118,19 @@ else {
         anotarTeste('voltou para a voz de ' + quando(g.hora) + ': tom' + tom + ' vel' + vel + ' pausa' + pausa);
         leitor.parar(); leitor.ler('Pronto. Esta é a sua voz de novo.');
       };
-      botoes.append(ouvir, usar); item.append(titulo, texto, botoes);
+      botoes.append(ouvir, usar); item.append(titulo, pontos, texto, botoes);
       return item;
     }));
-    $('semvozes').hidden = guardadas.length > 0;
   }
   guardarVoz(!guardadas.length); // a voz em uso ao abrir o app entra na lista
-  $('guardarvoz').onclick = () => {
-    guardarVoz(true);
-    $('guardarvoz').textContent = '✓ Guardada às ' + quando(Date.now()).slice(-5);
-    setTimeout(() => { $('guardarvoz').textContent = 'Guardar a voz atual'; }, 3000);
-  };
+  for (const g of guardadas) g.nota = g.nota || notaDoRegistro(g);
+  localStorage.vozesGuardadas = JSON.stringify(guardadas);
   $('verguardadas').onclick = () => { listarGuardadas(); $('opcoes').hidden = true; $('guardadas').hidden = false; };
   $('fecharguardadas').onclick = () => { leitor.parar(); $('guardadas').hidden = true; };
 
   const calibragem = criarCalibragem({
     leitor,
-    aoTerminar(r) { guardarVoz(false); Object.assign(leitor.cfg, r); guardarVoz(true); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
+    aoTerminar(r, nota) { guardarVoz(false); Object.assign(leitor.cfg, r); guardarVoz(true, nota); listar(); mostrarCfg(); $('ajuste').hidden = true; lerTudo(true); leitor.ler('Voz guardada.'); },
   });
   $('calibra').onclick = () => { guardarVoz(false); calibragem.comecar(); };
   $('compararvoz').onclick = () => { $('opcoes').hidden = true; calibragem.comparar(); };
@@ -367,7 +375,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=16#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=17#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

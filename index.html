@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=16">
+<link rel="stylesheet" href="tema.css?v=17">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
@@ -64,7 +64,7 @@ footer button{min-height:96px;font-size:30px}
 .painel h1.certo,.painel h1.errado{padding:18px 24px;border-radius:20px;text-align:center}
 #cplacar .venceu{font-weight:700}
 #csair{margin-top:20px}
-#vozatual{display:contents}
+.acerto{font-weight:700;color:var(--ok)}
 #listavozes{display:flex;flex-direction:column;gap:16px}
 .guardada{background:var(--cartao);border:3px solid var(--linha);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
 #inicio>div{min-height:100%;justify-content:center;max-width:620px}
@@ -144,7 +144,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 <section id="opcoes" class="painel" hidden><div>
   <h1>Opções</h1>
   <button id="calibrarvoz" class="cheio">Calibrar voz<small>Descubra a voz que você entende melhor</small></button>
-  <div id="vozatual"><button id="verguardadas">Usar vozes anteriores</button><button id="guardarvoz">Guardar a voz atual</button></div>
+  <button id="verguardadas">Usar vozes anteriores</button>
   <button id="compararvoz">Comparar com vozes naturais</button>
   <div class="grade">
     <button id="menor">Letra menor</button>
@@ -185,7 +185,6 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 </div></section>
 <section id="guardadas" class="painel" hidden><div>
   <h1>Vozes anteriores</h1>
-  <p id="semvozes">Nenhuma voz guardada ainda. Toque em "Guardar a voz atual" nas Opções.</p>
   <div id="listavozes"></div>
   <button id="fecharguardadas" class="cheio">Voltar para a conversa</button>
 </div></section>
@@ -216,12 +215,12 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=16"></script>
-<script src="vendor/qrcode.js?v=16"></script>
-<script src="log.js?v=16"></script>
-<script src="voz.js?v=16"></script>
-<script src="leitor.js?v=16"></script>
-<script src="calibrar.js?v=16"></script>
-<script src="tablet.js?v=16"></script>
+<script src="vendor/peerjs.min.js?v=17"></script>
+<script src="vendor/qrcode.js?v=17"></script>
+<script src="log.js?v=17"></script>
+<script src="voz.js?v=17"></script>
+<script src="leitor.js?v=17"></script>
+<script src="calibrar.js?v=17"></script>
+<script src="tablet.js?v=17"></script>
 </body>
 </html>
