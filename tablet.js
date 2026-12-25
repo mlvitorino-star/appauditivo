@@ -315,7 +315,7 @@ function conectar() {
       if (info.nome !== nome) { info.nome = nome; estado(); }
       if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
-      if (m.t === 'chamar') { chamarOsni(nome); c.send({ t: 'chamou' }); }
+      if (m.t === 'chamar') bipDeChamada().then((como) => c.send({ t: 'chamou', como }));
       if (m.t === 'pergunta') virarPergunta(String(m.quem).slice(0, 40), String(m.id).slice(0, 40));
       if (m.t === 'fala') {
         mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga', !!m.p);
@@ -428,7 +428,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=45#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=46#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

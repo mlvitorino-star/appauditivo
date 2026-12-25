@@ -345,6 +345,6 @@ function tocarSom(certo) {
     fechar();
   };
   $('cusar').onclick = () => { anotarTeste('guardou'); fechar(); aoTerminar(resultado, nota); };
-  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=45#registro'; };
+  $('cregistro').onclick = () => { fechar(); location.href = 'diagnostico.html?v=46#registro'; };
   return { comecar, comparar };
 }
