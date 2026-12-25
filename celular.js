@@ -53,8 +53,8 @@ setInterval(() => {
 // Botão "pergunta": a entonação não chega ao app, então quem fala avisa. Vale antes, durante ou logo depois da fala.
 let pergunta = false, falando = false, ultimaFala = null, prazo = 0, parcial = null, tocouPergunta = 0;
 function rotuloPergunta() {
-  $('pergunta').querySelector('b').textContent = pergunta ? '✓ Vai como pergunta' : falando ? 'Isto é uma pergunta' : ultimaFala ? 'A última foi pergunta' : 'Vou fazer uma pergunta';
-  $('pergunta').querySelector('small').textContent = pergunta ? 'Toque de novo para desfazer' : 'Se for pergunta, toque aqui para ajudar o app';
+  $('pergunta').querySelector('b').textContent = pergunta ? '✓ Pergunta' : 'Pergunta';
+  $('pergunta').querySelector('small').textContent = pergunta ? 'toque para desfazer' : !falando && ultimaFala ? 'toque se a última foi pergunta' : 'toque se for pergunta';
   $('pergunta').classList.toggle('cheio', pergunta);
   $('pergunta').setAttribute('aria-pressed', pergunta);
 }

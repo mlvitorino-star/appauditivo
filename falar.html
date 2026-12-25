@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=30">
+<link rel="stylesheet" href="tema.css?v=31">
 <style>
 body{min-height:100dvh;font-size:19px}
 main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -25,8 +25,8 @@ input{font-family:inherit;background:var(--cartao);color:var(--texto);border:3px
 form{display:flex;gap:10px}
 #semsala{margin:auto 0;display:flex;flex-direction:column;gap:18px;font-size:22px}
 #semsala a{color:var(--acao);font-weight:700;padding:14px 0}
-#pergunta{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex-direction:column;gap:2px;flex-shrink:0;padding-top:10px;padding-bottom:10px;line-height:1.25}
-#pergunta small{font-size:16px;font-weight:400}
+#pergunta{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex-direction:column;gap:0;flex-shrink:0;align-self:center;min-height:48px;padding:5px 22px;font-size:18px;line-height:1.2}
+#pergunta small{font-size:13px;font-weight:400}
 #entrada{flex-direction:column;gap:18px;margin:auto 0}
 #defeito{color:var(--acao);font-size:17px;text-align:center;padding:4px}
 #ditado{display:flex;flex-direction:column;gap:12px}
@@ -60,18 +60,18 @@ form{display:flex;gap:10px}
     <div id="previa"></div>
     <p id="envio"></p>
     <button id="pronto" class="cheio" hidden>Enviar agora</button>
-    <button id="pergunta" aria-pressed="false"><b>Vou fazer uma pergunta</b><small>Se for pergunta, toque aqui para ajudar o app</small></button>
+    <button id="pergunta" aria-pressed="false"><b>Pergunta</b><small>toque se for pergunta</small></button>
     <button id="direto" hidden>Falar sem o teclado (teste)</button>
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html?v=30">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=31">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=30"></script>
-<script src="log.js?v=30"></script>
-<script src="voz.js?v=30"></script>
-<script src="pontuar.js?v=30"></script>
-<script src="celular.js?v=30"></script>
+<script src="vendor/peerjs.min.js?v=31"></script>
+<script src="log.js?v=31"></script>
+<script src="voz.js?v=31"></script>
+<script src="pontuar.js?v=31"></script>
+<script src="celular.js?v=31"></script>
 </body>
 </html>
