@@ -187,7 +187,7 @@ function escrever(el, texto) {
     const s = document.createElement('span'); s.textContent = t; return s;
   }));
 }
-// Quem falou avisou depois que a última frase era pergunta: corrige na tela e lê essa frase de novo.
+// Quem falou avisou depois que a última frase era pergunta: corrige só na tela, sem ler a mesma frase de novo.
 function virarPergunta(quem, id) {
   const el = elementos.get(quem + ':' + id);
   if (!el?.dados || /\?$/.test(el.texto)) return;
@@ -195,20 +195,25 @@ function virarPergunta(quem, id) {
   el.dados.texto = el.texto;
   guardarConversa();
   registrar('virou pergunta');
-  if (lendoTudo && $('calibrar').hidden) lerFala(el.texto.split(/\n+|(?<=[.!?…]) /).pop(), el);
 }
 // Eco: um microfone aberto ouve o tablet lendo e devolve a frase como mensagem nova, que seria lida de novo, sem fim.
 // É eco se a fala começou durante a leitura (ou logo depois) e a mensagem inteira é igual à que o tablet leu (fora pontuação e maiúsculas).
 let lidos = [];
 const soPalavras = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) || [];
 function lerFala(texto, el) {
-  const lido = { palavras: soPalavras(texto), de: Infinity, ate: Infinity };
+  const lido = { palavras: soPalavras(texto), pedida: Date.now(), de: Infinity, ate: Infinity };
   lidos = [...lidos.slice(-9), lido];
   leitor.ler(texto, el, { inicio: () => { lido.de = Date.now(); }, fim: () => { lido.ate = Date.now(); } });
 }
 function ehEco(texto, comecou) {
   const dito = soPalavras(texto).join(' ');
   return !!dito && lidos.some((l) => comecou >= l.de && comecou <= l.ate + 2500 && l.palavras.join(' ') === dito);
+}
+// Mensagem 100% igual a uma lida há pouco (ou ainda na fila): o ditado do iPhone às vezes devolve o texto antigo.
+// Com 3 palavras ou mais, é descartada. "Sim", "não" e "tá bom" podem responder a outra pergunta: aparecem, só não são lidas de novo logo em seguida.
+function repetida(texto, comecou) {
+  const dito = soPalavras(texto), prazo = dito.length > 2 ? 30000 : 10000;
+  return !!dito.length && lidos.some((l) => comecou >= l.pedida && comecou <= l.ate + prazo && l.palavras.join(' ') === dito.join(' '));
 }
 // Eco parcial ou ouvido errado passa pela regra acima. Para não virar ciclo, depois de duas quase repetições seguidas só mostra, sem ler.
 let quaseEcos = 0;
@@ -258,12 +263,15 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
   escrever(el, texto);
   el.hidden = !restaurando && ehEco(texto, el.comecou);
   if (final && el.hidden) { registrar('eco ignorado', soPalavras(texto).length + ' palavras, de ' + (quem === 'tablet' ? 'este aparelho' : 'um celular')); return; }
+  const igual = final && !restaurando && repetida(texto, el.comecou), palavras = igual && soPalavras(texto).length;
+  if (igual) registrar('repetida 100% igual', palavras + ' palavras, ' + (palavras > 2 ? 'descartada' : 'mostrou sem ler'));
+  if (palavras > 2) { el.hidden = true; return; }
   if (seguindo) descer();
   if (!final) return;
   el.dados = { quem, nome, id, texto, hora };
   if (restaurando) return;
   guardarConversa();
-  if (lendoTudo && $('calibrar').hidden && podeLer(texto, el.comecou)) lerFala(texto, el);
+  if (lendoTudo && $('calibrar').hidden && !igual && podeLer(texto, el.comecou)) lerFala(texto, el);
 }
 
 // ---------- conexão com os celulares ----------
@@ -416,7 +424,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=35#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=36#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

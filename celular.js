@@ -205,7 +205,12 @@ function fecharFala() {
   enviadas = palavrasCaixa();
   cortes = []; ditas = [];
 }
-function limparFala() { fecharFala(); $('fala').value = ''; enviadas = []; tamanho = 0; esvaziou = false; }
+// O ditado ainda aberto pode devolver o texto que acabou de ir: lembra dele para não mandar duas vezes.
+function limparFala(esquece) {
+  fecharFala(); $('fala').value = ''; tamanho = 0;
+  if (esquece) enviadas = [];
+  esvaziou = !!enviadas.length;
+}
 function usarDitado() {
   for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
   const lado = document.createElement('div');
@@ -216,7 +221,7 @@ function usarDitado() {
   $('fala').oninput = mudouFala;
   $('fala').onblur = () => {
     if (Date.now() - tocouPergunta < 600) setTimeout(() => $('fala').focus()); // foi o toque em "pergunta": a fala continua
-    else limparFala();
+    else { limparFala(); setTimeout(() => { if (esvaziou && document.activeElement !== $('fala')) { enviadas = []; esvaziou = false; } }, 3000); } // teclado fechado: o próximo ditado é outro
   };
   $('pronto').onclick = () => setTimeout(() => (direto ? fecharFala() : limparFala()), 800); // a última palavra ainda pode estar chegando
   if (window.webkitSpeechRecognition) { $('direto').hidden = false; $('direto').onclick = () => (direto ? pararDireto() : falarDireto()); }
@@ -229,7 +234,7 @@ function usarDitado() {
 let escuta = null; // escuta do Safari em andamento; pode continuar um pouco depois de a pessoa parar
 const rotuloDireto = (x) => { $('direto').textContent = x; };
 function falarDireto() {
-  erro(''); limparFala(); $('fala').blur();
+  erro(''); $('fala').blur(); limparFala(true);
   direto = { vazias: 0 };
   $('direto').classList.add('cheio'); $('ditado').hidden = true;
   registrar('direto: começar', escuta ? 'reaproveitou a escuta aberta' : '');
@@ -275,7 +280,7 @@ function escutar() {
     clearTimeout(vigia);
     if (escuta === rec) escuta = null;
     if (!direto) return;
-    limparFala(); // manda o que faltou e prepara a próxima
+    limparFala(true); // manda o que faltou e prepara a próxima
     direto.vazias = ouviu ? 0 : direto.vazias + 1;
     if (direto.vazias < 2) return avisarEEscutar();
     pararDireto(); // ninguém falou: não fica repetindo "fale"
@@ -286,7 +291,7 @@ function escutar() {
 function pararDireto() {
   if (!direto) return;
   registrar('direto: parar', escuta ? 'a escuta termina sozinha' : '');
-  limparFala(); direto = null;
+  limparFala(true); direto = null;
   $('ditado').hidden = false; $('direto').classList.remove('cheio'); rotuloDireto('Falar sem usar as mãos (teste)');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pararDireto(); });

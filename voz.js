@@ -38,6 +38,7 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
     vigiarVoz(rec, 'voz');
     rec.onstart = rec.onaudiostart = () => { if (querendo && rec === eu) aoPronto?.(); };
     rec.onresult = (e) => {
+      if (rec !== eu) return; // resultado atrasado de uma escuta já encerrada voltaria como mensagem repetida
       const dito = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       atual = dito && comCortes(dito);
       if (junta()) aoTexto({ id, texto: junta(), final: false });
