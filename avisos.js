@@ -56,6 +56,20 @@ function avisarChegada(el) {
   if (avisos.luz && cameraLiberada && !document.hidden) piscarLanterna();
 }
 
+// Alguém tocou em "Chamar": faixa grande por cima de tudo, com os mesmos avisos e três bipes.
+let chamadaEm = 0;
+function chamarOsni(nome) {
+  if (Date.now() - chamadaEm < 2000) return;
+  chamadaEm = Date.now();
+  const faixa = document.getElementById('chamada');
+  faixa.textContent = '🔔 ' + nome + ' está chamando você';
+  faixa.hidden = false;
+  faixa.onclick = () => { faixa.hidden = true; };
+  clearTimeout(chamarOsni.t); chamarOsni.t = setTimeout(() => { faixa.hidden = true; }, 6000);
+  avisarChegada(faixa);
+  if (avisos.bip) for (const ms of [300, 600]) setTimeout(tocarBip, ms);
+}
+
 function mostrarAvisos() {
   const chave = (id, on, texto) => {
     const b = document.getElementById(id);

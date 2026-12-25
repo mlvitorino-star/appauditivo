@@ -34,6 +34,7 @@ function conectar() {
     c.on('data', (m) => {
       visto = Date.now();
       if (m?.t === 'ok') { pendentes.delete(m.id); envio(); if (!pendentes.size) esvaziarCaixa(); }
+      if (m?.t === 'chamou') rotuloBip('✓ Chamou');
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
     });
     c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); } });
@@ -44,6 +45,18 @@ setInterval(() => {
   if (conectado() && Date.now() - visto < 15000) con.send({ t: 'ping', nome });
   else if (Date.now() - abrindo > 12000) conectar();
 }, 4000);
+// Botão "Chamar": toca o bip e pisca o aparelho do Osni, para ele olhar.
+function rotuloBip(texto) {
+  $('bip').textContent = texto; $('bip').disabled = true;
+  clearTimeout(rotuloBip.t); rotuloBip.t = setTimeout(() => { $('bip').textContent = '🔔 Chamar'; $('bip').disabled = false; }, 3000);
+}
+$('bip').addEventListener('mousedown', (e) => e.preventDefault()); // não fecha o teclado do iPhone no meio do ditado
+$('bip').onclick = () => {
+  registrar('chamar', conectado() ? 'enviado' : 'sem conexão');
+  if (!conectado()) return rotuloBip('Sem conexão');
+  rotuloBip('Chamando…'); con.send({ t: 'chamar', nome });
+  clearTimeout(rotuloBip.t); rotuloBip.t = setTimeout(() => rotuloBip('Não chegou'), 4000); // sem resposta do outro lado
+};
 // Botão "pergunta": a entonação não chega ao app, então quem fala avisa. Vale antes, durante ou logo depois da fala.
 let pergunta = false, falando = false, ultimaFala = null, prazo = 0, parcial = null, tocouPergunta = 0;
 function rotuloPergunta() {
