@@ -49,6 +49,7 @@ async function piscarLanterna() { // devolve 'ok', 'ocupada', 'negada', 'sem lan
 
 let bipAte = 0; // a leitura em voz alta espera o bip terminar
 function avisarChegada(el) {
+  registrar('aviso: mensagem nova', ['tela', 'vibrar', 'bip', 'luz'].filter((k) => avisos[k] && (k !== 'luz' || cameraLiberada)).join(' ') || 'tudo desligado');
   if (avisos.tela && el) { el.classList.add('nova'); setTimeout(() => el.classList.remove('nova'), 3000); }
   if (avisos.vibrar) navigator.vibrate?.([250, 120, 250]);
   if (avisos.bip && tocarBip()) bipAte = Date.now() + DURA_BIP + 250;

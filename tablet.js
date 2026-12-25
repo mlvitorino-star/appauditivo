@@ -162,7 +162,7 @@ new ResizeObserver(() => { medida = falas.clientWidth + 'x' + falas.clientHeight
 
 // A conversa das últimas 24 horas fica guardada só neste aparelho, para não sumir se a página recarregar.
 const DIA = 24 * 3600 * 1000;
-let restaurando = false, chegou = 0;
+let restaurando = false;
 function guardarConversa() {
   const lista = [...elementos.values()].filter((el) => el.dataset.final && el.dados).slice(-MAX_FALAS).map((el) => el.dados);
   try { localStorage.conversa = JSON.stringify(lista); } catch { try { localStorage.conversa = JSON.stringify(lista.slice(-50)); } catch {} }
@@ -174,12 +174,9 @@ function restaurarConversa() {
   for (const d of lista) mostrar(d.quem, d.nome, d.id, d.texto, true, d.hora);
   restaurando = false;
 }
-// Depois de um silêncio, a fala nova pisca e o aparelho vibra, porque ele pode não estar olhando.
+// Toda mensagem que chega de um celular avisa: pisca em amarelo, vibra, apita e acende a lanterna (ver avisos.js).
 function chamarAtencao(el) {
-  const quieto = Date.now() - chegou > 15000;
-  chegou = Date.now();
-  if (!quieto || restaurando) return;
-  avisarChegada(el);
+  if (!restaurando) avisarChegada(el); // restaurando: conversa antiga, ao abrir o app
 }
 
 function escrever(el, texto) {
@@ -430,7 +427,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=43#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=44#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

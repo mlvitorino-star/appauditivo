@@ -1,5 +1,5 @@
 // Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
-const VERSAO = 43;
+const VERSAO = 44;
 const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
 let gravarDepois = 0;
