@@ -9,13 +9,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=38">
+<link rel="stylesheet" href="tema.css?v=39">
 <style>
 :root{--tam:56px}
 body{height:100dvh;display:flex;flex-direction:column}
 #topo{display:flex;align-items:center;gap:14px;padding:14px 28px;font-size:24px;color:var(--suave)}
 #topo i{width:18px;height:18px;border-radius:50%;background:var(--linha);flex:none}
-#topo.ok i{background:var(--ok)}
+#topo.ok>i{background:var(--ok)}
+#escuta{display:flex;align-items:center;gap:8px;min-width:7.6em;flex:none}#escuta[hidden]{display:none}#topo #escuta.on i{background:var(--perigo)}
 #aviso{background:var(--perigo);color:var(--fundo);font-size:26px;font-weight:700;padding:16px 28px}
 #falas{flex:1;overflow-y:auto;padding:6px 28px 20px;overscroll-behavior:contain}
 .fala{margin:0 0 20px;padding:0 24px 22px;background:var(--fundo);border-radius:24px;border:3px solid transparent;font-size:var(--tam);line-height:1.28;overflow-wrap:anywhere}
@@ -123,10 +124,12 @@ footer{flex-wrap:nowrap;gap:8px;padding:6px 10px}
 footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radius:14px}
 #qr{width:min(60vh,80vw)}
 #inicio>div{gap:10px}#inicio button{min-height:104px;font-size:32px}#inicio small{font-size:18px}}
+/* celular em pé: o indicador do microfone vai para uma linha própria, para não espremer os nomes */
+@media(max-width:600px){#topo{flex-wrap:wrap;row-gap:2px}#escuta{order:3;flex-basis:100%}}
 </style>
 </head>
 <body>
-<div id="topo"><i></i><span id="estado" role="status">Conectando…</span><button id="chamar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/></svg><span>Convidar</span></button></div>
+<div id="topo"><i></i><span id="estado" role="status">Conectando…</span><span id="escuta" hidden><i></i><span>Ouvindo aqui</span></span><button id="chamar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/></svg><span>Convidar</span></button></div>
 <div id="aviso" role="alert" hidden></div>
 <main id="falas"></main>
 <div id="vazio"><b>Quem vai conversar aponta a câmera aqui</b><div id="qrinicio" class="qr"></div><p id="dica">Ou toque em Microfone e aponte o aparelho para quem vai falar.</p></div>
@@ -220,13 +223,13 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=38"></script>
-<script src="vendor/qrcode.js?v=38"></script>
-<script src="log.js?v=38"></script>
-<script src="voz.js?v=38"></script>
-<script src="pontuar.js?v=38"></script>
-<script src="leitor.js?v=38"></script>
-<script src="calibrar.js?v=38"></script>
-<script src="tablet.js?v=38"></script>
+<script src="vendor/peerjs.min.js?v=39"></script>
+<script src="vendor/qrcode.js?v=39"></script>
+<script src="log.js?v=39"></script>
+<script src="voz.js?v=39"></script>
+<script src="pontuar.js?v=39"></script>
+<script src="leitor.js?v=39"></script>
+<script src="calibrar.js?v=39"></script>
+<script src="tablet.js?v=39"></script>
 </body>
 </html>

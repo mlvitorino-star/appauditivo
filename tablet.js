@@ -8,7 +8,7 @@ let sala = localStorage.sala || (localStorage.sala = novoCodigo());
 const link = () => new URL('falar.html', location.href.split(/[?#]/)[0]).href + '#' + sala;
 
 // ---------- leitura em voz alta ----------
-let lendoTudo = false, falando = false, voltarMic = false;
+let lendoTudo = false, falando = false;
 const leitor = criarLeitor({
   aoFalar(el) {
     const antes = document.querySelector('.lendo');
@@ -18,8 +18,7 @@ const leitor = criarLeitor({
     if (agora === falando) return;
     falando = agora;
     if (!falando) for (const l of lidos) if (l.ate === Infinity) l.ate = Date.now(); // parou ou falhou no meio
-    if (falando) { voltarMic = ouvindo; if (ouvindo) voz.parar(); }
-    else if (voltarMic) { voltarMic = false; voz.comecar({ porFrase: true }); }
+    acertarMic();
     avisarVoz();
   },
   aoErro(c) {
@@ -379,20 +378,28 @@ const letra = (d) => {
 $('menor').onclick = () => letra(pequeno ? -4 : -8);
 $('maior').onclick = () => letra(pequeno ? 4 : 8);
 
-let ouvindo = false;
+// O botão mostra só a escolha de quem usa (ligado ou desligado). Se está ouvindo agora ou em pausa, por causa da
+// leitura em voz alta, aparece no alto da tela, para o botão não ficar piscando.
+let micLigado = false, ouvindo = false;
+function acertarMic() {
+  if (!voz) return;
+  const deve = micLigado && !falando;
+  if (deve && !ouvindo) voz.comecar({ porFrase: true }); else if (!deve && ouvindo) voz.parar();
+  $('mic').classList.toggle('on', micLigado);
+  $('mic').setAttribute('aria-pressed', micLigado);
+  $('mic').querySelector('span').textContent = micLigado ? 'Microfone ligado' : 'Microfone';
+  $('escuta').hidden = !micLigado;
+  $('escuta').classList.toggle('on', ouvindo);
+  $('escuta').querySelector('span').textContent = ouvindo ? 'Ouvindo aqui' : 'Em pausa';
+  $('dica').textContent = micLigado ? 'Microfone ligado. Pode falar.' : 'Ou toque em Microfone e aponte o aparelho para quem vai falar.';
+}
 const voz = criarVoz({
   aoTexto: (m) => mostrar('tablet', 'Perto de você', m.id, m.texto, m.final),
-  aoErro: (c) => aviso(textoErroVoz(c)),
-  aoEstado: (on) => {
-    ouvindo = on;
-    $('mic').classList.toggle('on', on);
-    $('mic').setAttribute('aria-pressed', on);
-    $('mic').querySelector('span').textContent = on ? 'Ouvindo…' : 'Microfone';
-    if (on) $('dica').textContent = 'Ouvindo… Pode falar.';
-  },
+  aoErro: (c) => { micLigado = false; aviso(textoErroVoz(c)); }, // logo depois vem aoEstado(false), que acerta o botão
+  aoEstado: (on) => { ouvindo = on; acertarMic(); },
 });
 if (!voz) $('mic').hidden = true;
-else $('mic').onclick = () => { if (ouvindo) voz.parar(); else { aviso(''); voz.comecar({ porFrase: true }); } };
+else $('mic').onclick = () => { micLigado = !micLigado; if (micLigado) aviso(''); acertarMic(); };
 
 // ---------- botão voltar do aparelho: fecha o painel aberto em vez de sair do app ----------
 const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar', 'guardadas'].map($);
@@ -424,7 +431,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=38#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=39#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
