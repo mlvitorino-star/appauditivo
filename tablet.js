@@ -242,7 +242,9 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
     inicial.textContent = ([...nome][0] || '?').toUpperCase();
     const quando = document.createElement('time');
     quando.textContent = new Date(hora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    topo.append(inicial, document.createElement('b'), quando, ouvir);
+    const autor = document.createElement('div');
+    autor.className = 'autor'; autor.append(document.createElement('b'), quando);
+    topo.append(inicial, autor, ouvir);
     $('vazio').hidden = true; falas.hidden = false;
     el.append(topo, document.createElement('p'));
     el.style.setProperty('--cor', corDe(quem));
@@ -387,7 +389,7 @@ function acertarMic() {
   if (deve && !ouvindo) voz.comecar({ porFrase: true }); else if (!deve && ouvindo) voz.parar();
   $('mic').classList.toggle('on', micLigado);
   $('mic').setAttribute('aria-pressed', micLigado);
-  $('mic').querySelector('span').textContent = micLigado ? 'Microfone ligado' : 'Microfone';
+  $('mic').querySelector('span').textContent = micLigado ? 'Mic ligado' : 'Microfone'; // curto, para caber no celular
   $('escuta').hidden = !micLigado;
   $('escuta').classList.toggle('on', ouvindo);
   $('escuta').querySelector('span').textContent = ouvindo ? 'Ouvindo aqui' : 'Em pausa';
@@ -431,7 +433,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=39#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=40#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
