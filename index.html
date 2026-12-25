@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=53">
+<link rel="stylesheet" href="tema.css?v=54">
 <style>
 :root{--tam:56px}
 /* 100% e não 100dvh: no app instalado no Android, o dvh inclui a barra do sistema e esconde o rodapé */
@@ -48,7 +48,7 @@ summary:focus-visible{outline:5px solid var(--destaque)}
 #vazio>:first-child{margin-top:auto}#vazio>:last-child{margin-bottom:auto}
 #dica{font-size:.8em;color:var(--suave);max-width:28em}
 /* faixa fixa: o botão de parar está sempre aqui, apagado quando nada é lido, e assim o texto não se desloca nem é coberto */
-#acima{display:flex;justify-content:center;flex:none}#falas[hidden]~#acima{display:none}#jali:disabled{opacity:.3}#agora .curto{display:none}#agora,#jali{margin:10px;flex:none;min-height:60px;padding:4px 24px;font-size:24px;white-space:nowrap}
+#acima{position:relative;display:flex;justify-content:center;flex:none}#falas[hidden]~#acima{display:none}#jali:disabled{opacity:.3}/* só aparece quando ele rolou para cima; flutua no fim da conversa */#agora{position:absolute;z-index:5;bottom:100%;left:50%;transform:translateX(-50%);box-shadow:0 4px 16px #0005}#agora,#jali{margin:10px;flex:none;min-height:60px;padding:4px 24px;font-size:24px;white-space:nowrap}
 #jali{background:var(--texto);border-color:var(--texto);color:var(--cartao)}
 footer{display:flex;gap:16px;padding:16px 28px 20px;border-top:3px solid var(--linha)}
 footer button{min-height:96px;font-size:30px}
@@ -132,7 +132,6 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 .fala .autor b{flex:none;max-width:100%}.fala time,.fala header button,footer button span{white-space:nowrap}
 .fala time,.fala .inicial,.fala header button{flex:none;margin-left:0}
 @media(max-width:600px){.fala .autor{flex-direction:column;align-items:flex-start;line-height:1.15}.fala b{font-size:22px}footer{gap:6px;padding-left:8px;padding-right:8px}}
-@media(max-width:600px){#agora .longo{display:none}#agora .curto{display:inline}}
 @media(max-width:350px){#agora,#jali{font-size:17px;padding:2px 8px}footer button{font-size:17px}}
 #gerais .grade button{flex-direction:column;gap:2px;line-height:1.15}#gerais small{font-size:.75em;font-weight:400}
 #gerais .nota{font-size:.85em;color:var(--suave)}#gaviso{font-weight:700;color:var(--perigo)}
@@ -147,7 +146,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 <div id="aviso" role="alert" hidden></div>
 <main id="falas"></main>
 <div id="vazio"><b>Quem vai conversar aponta a câmera aqui</b><div id="qrinicio" class="qr"></div><p id="dica">Ou toque em Microfone e aponte o aparelho para quem vai falar.</p></div>
-<div id="acima"><button id="agora" class="cheio" hidden><span class="longo">Ver a última fala</span><span class="curto">Última ↓</span></button><button id="jali" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" fill="currentColor"/></svg><span>Já li, pode parar</span></button></div>
+<div id="acima"><button id="agora" class="cheio" hidden>Ver a última fala</button><button id="jali" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7z" fill="currentColor"/></svg><span>Já li, pode parar</span></button></div>
 <footer>
   <span id="escuta" hidden><i></i><span>Ouvindo aqui</span></span>
   <button id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg><span>Microfone</span></button>
@@ -255,14 +254,14 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=53"></script>
-<script src="vendor/qrcode.js?v=53"></script>
-<script src="log.js?v=53"></script>
-<script src="voz.js?v=53"></script>
-<script src="pontuar.js?v=53"></script>
-<script src="leitor.js?v=53"></script>
-<script src="calibrar.js?v=53"></script>
-<script src="avisos.js?v=53"></script>
-<script src="tablet.js?v=53"></script>
+<script src="vendor/peerjs.min.js?v=54"></script>
+<script src="vendor/qrcode.js?v=54"></script>
+<script src="log.js?v=54"></script>
+<script src="voz.js?v=54"></script>
+<script src="pontuar.js?v=54"></script>
+<script src="leitor.js?v=54"></script>
+<script src="calibrar.js?v=54"></script>
+<script src="avisos.js?v=54"></script>
+<script src="tablet.js?v=54"></script>
 </body>
 </html>
