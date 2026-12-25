@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=50">
+<link rel="stylesheet" href="tema.css?v=51">
 <style>
 :root{--tam:56px}
 /* 100% e não 100dvh: no app instalado no Android, o dvh inclui a barra do sistema e esconde o rodapé */
@@ -48,7 +48,7 @@ summary:focus-visible{outline:5px solid var(--destaque)}
 #vazio>:first-child{margin-top:auto}#vazio>:last-child{margin-bottom:auto}
 #dica{font-size:.8em;color:var(--suave);max-width:28em}
 #acima{display:flex;flex-wrap:wrap;justify-content:center;flex:none}#agora,#jali{margin:10px;flex:none}
-#jali{min-height:84px;padding:8px 32px;font-size:30px;white-space:nowrap;background:var(--texto);border-color:var(--texto);color:var(--cartao)}
+#jali{min-height:60px;padding:4px 24px;font-size:24px;white-space:nowrap;background:var(--texto);border-color:var(--texto);color:var(--cartao)}
 footer{display:flex;gap:16px;padding:16px 28px 20px;border-top:3px solid var(--linha)}
 footer button{min-height:96px;font-size:30px}
 #mic,#ler,#abrir{flex:1}
@@ -101,7 +101,7 @@ footer button{white-space:nowrap}
 .fala header button{min-height:52px;font-size:19px;padding:6px 16px;border-radius:14px}
 #chamar{min-height:52px;font-size:18px;padding:4px 14px;border-radius:14px;gap:8px}
 #vazio{font-size:25px;padding:10px 16px;gap:14px}
-#agora,#jali{margin:6px;min-height:56px;font-size:21px}#jali{min-height:68px;font-size:24px;flex:1 0 calc(100% - 20px);margin:6px 10px}
+#agora,#jali{margin:6px;min-height:56px;font-size:21px}#jali{min-height:48px;font-size:19px;padding:2px 20px}
 footer{gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
 footer button{min-height:64px;font-size:19px;padding:6px 4px;border-radius:16px;gap:4px}
 #mic,#ler,#abrir{flex-direction:column;min-height:78px}
@@ -253,14 +253,14 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=50"></script>
-<script src="vendor/qrcode.js?v=50"></script>
-<script src="log.js?v=50"></script>
-<script src="voz.js?v=50"></script>
-<script src="pontuar.js?v=50"></script>
-<script src="leitor.js?v=50"></script>
-<script src="calibrar.js?v=50"></script>
-<script src="avisos.js?v=50"></script>
-<script src="tablet.js?v=50"></script>
+<script src="vendor/peerjs.min.js?v=51"></script>
+<script src="vendor/qrcode.js?v=51"></script>
+<script src="log.js?v=51"></script>
+<script src="voz.js?v=51"></script>
+<script src="pontuar.js?v=51"></script>
+<script src="leitor.js?v=51"></script>
+<script src="calibrar.js?v=51"></script>
+<script src="avisos.js?v=51"></script>
+<script src="tablet.js?v=51"></script>
 </body>
 </html>
