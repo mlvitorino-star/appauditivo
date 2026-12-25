@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=32">
+<link rel="stylesheet" href="tema.css?v=33">
 <style>
 body{min-height:100dvh;font-size:19px}
 main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -30,7 +30,7 @@ form{display:flex;gap:10px}
 #entrada{flex-direction:column;gap:18px;margin:auto 0}
 #defeito{color:var(--acao);font-size:17px;text-align:center;padding:4px}
 #ditado{display:flex;flex-direction:column;gap:8px}
-#ditado p{font-size:15px;line-height:1.3;color:var(--suave)}
+#ditado p{font-size:14px;line-height:1.3;color:var(--suave)}
 #fala{width:100%;height:20dvh;min-height:100px;resize:none;font-family:inherit;font-weight:700;font-size:25px;line-height:1.35;background:var(--cartao);color:var(--texto);border:3px solid var(--acao);border-radius:20px;padding:16px}
 #fala::placeholder{color:var(--suave);font-weight:400}
 </style>
@@ -55,7 +55,7 @@ form{display:flex;gap:10px}
     <p id="estado" role="status">Conectando…</p>
     <div id="repete" role="alert" hidden>Repete, por favor!</div>
     <div id="ditado" hidden>
-      <p><b>Toque na caixa</b> e depois no <b>microfone do teclado</b> (embaixo, à direita). Fale normalmente: o texto vai sozinho.</p>
+      <p><b>Toque na caixa</b> e depois no <b>microfone do teclado</b>, embaixo à direita. O texto vai sozinho.</p>
       <textarea id="fala" maxlength="20000" placeholder="Toque aqui para falar ou digitar" aria-label="Sua mensagem"></textarea>
     </div>
     <div id="previa"></div>
@@ -66,13 +66,13 @@ form{display:flex;gap:10px}
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html?v=32">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=33">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=32"></script>
-<script src="log.js?v=32"></script>
-<script src="voz.js?v=32"></script>
-<script src="pontuar.js?v=32"></script>
-<script src="celular.js?v=32"></script>
+<script src="vendor/peerjs.min.js?v=33"></script>
+<script src="log.js?v=33"></script>
+<script src="voz.js?v=33"></script>
+<script src="pontuar.js?v=33"></script>
+<script src="celular.js?v=33"></script>
 </body>
 </html>
