@@ -6,28 +6,42 @@ $('nome').value = nome;
 const erro = (t) => { $('erro').textContent = t; $('erro').hidden = !t; };
 
 // ---------- conexão com o tablet ----------
-let peer, con, visto = 0, tentativa = 0, abrindo = 0;
+let peer, con, visto = 0, tentativa = 0;
+let refazer = 0, lentas = 0, motivo = '', falhou = false; // refazer: hora de tentar de novo; lentas: tentativas que passaram do tempo sem dizer por quê
 const pendentes = new Map(); // falas finais ainda não confirmadas pelo tablet
 const conectado = () => !!(con && con.open);
 function estado() {
   $('estado').textContent = conectado() ? 'Conectado como ' + nome : 'Conectando à outra tela…';
   $('estado').className = conectado() ? 'ok' : '';
+  $('motivo').textContent = motivo; $('motivo').hidden = conectado() || !motivo;
 }
+const MOTIVOS = {
+  osni: 'Não achei o aparelho do Osni. Veja se o app está aberto lá. Se estiver, leia o QR code de novo.',
+  rede: 'Achei o aparelho do Osni, mas a rede não deixou ligar. Ponha os dois no mesmo Wi-Fi.',
+  servidor: 'O serviço de conexão não respondeu. Verifique a internet deste celular.',
+};
+// O motivo fica na tela durante as novas tentativas, até conectar.
+function naoLigou(qual, espera) { falhou = true; motivo = MOTIVOS[qual]; refazer = Math.min(refazer, Date.now() + espera); estado(); }
 function conectar() {
   const t = ++tentativa;
-  abrindo = Date.now();
+  refazer = Date.now() + Math.min(20000 + lentas * 10000, 40000); // rede lenta: cada vez espera mais antes de desistir
   if (peer) peer.destroy();
-  con = null; estado();
+  con = null; falhou = false; estado();
   const p = peer = new Peer();
   registrar('conexão: tentativa', t);
-  p.on('error', (e) => registrar('conexão: erro', e.type));
+  p.on('error', (e) => {
+    registrar('conexão: erro', e.type);
+    if (t !== tentativa || conectado()) return;
+    if (e.type === 'peer-unavailable') naoLigou('osni', 5000);
+    else if (/^(network|server-error|socket-error|socket-closed)$/.test(e.type) && !con) naoLigou('servidor', 5000);
+  });
   p.on('open', () => {
     if (t !== tentativa) return;
     const c = con = p.connect('legenda-' + sala, { reliable: true });
     c.on('open', () => {
       if (t !== tentativa) return;
       registrar('conexão: pronta');
-      visto = Date.now(); estado();
+      visto = Date.now(); motivo = ''; lentas = 0; estado();
       c.send({ t: 'oi', nome });
       for (const m of pendentes.values()) c.send(m);
     });
@@ -38,13 +52,18 @@ function conectar() {
       if (m?.t === 'voz') mostrarVozLa(m.on, !!m.trava);
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
     });
-    c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); mostrarVozLa(null); } });
+    c.on('error', (e) => { registrar('conexão: erro na ligação', e.type); if (t === tentativa && !c.open) naoLigou('rede', 3000); });
+    c.on('close', () => { if (t === tentativa) { registrar('conexão: caiu'); refazer = Math.min(refazer, Date.now() + 3000); con = null; estado(); esperarTablet(false); mostrarVozLa(null); } });
   });
 }
 setInterval(() => {
   if (!peer) return;
   if (conectado() && Date.now() - visto < 15000) con.send({ t: 'ping', nome });
-  else if (Date.now() - abrindo > 12000) conectar();
+  else if (Date.now() > refazer) {
+    if (!falhou && !peer.open) { lentas++; naoLigou('servidor', 0); } // passou do tempo sem erro nenhum
+    else if (!falhou && con && !con.open) { lentas++; naoLigou('rede', 0); }
+    conectar();
+  }
 }, 4000);
 // Caixinha "Bip ao enviar": desmarcada, as mensagens daqui chegam ao Osni sem o bip. Fica guardada neste celular.
 $('combip').checked = localStorage.semBip !== '1';
