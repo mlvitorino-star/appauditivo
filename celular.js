@@ -105,7 +105,7 @@ function travar() {
 function soltou() { clearTimeout(soltando); soltando = setTimeout(() => { soltando = 0; voz.parar(); }, 700); }
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
 function esperarTablet(on) {
-  if (direto) { direto.ignorar = on; return; }
+  if (direto) return; // o tablet reconhece a própria voz e ignora
   if (on && livre) { voz.parar(); esperando = true; $('livre').textContent = 'Esperando a leitura em voz alta…'; }
   else if (!on && esperando) { esperando = false; ligarLivre(); }
 }
@@ -222,55 +222,72 @@ function usarDitado() {
   if (window.webkitSpeechRecognition) { $('direto').hidden = false; $('direto').onclick = () => (direto ? pararDireto() : falarDireto()); }
 }
 
-// ---------- iPhone: fala direta, em teste ----------
-// No Safari, a primeira sessão de reconhecimento ouve bem e as seguintes só ouvem silêncio. Por isso abre uma só,
-// contínua, e a mantém aberta. O texto passa pela mesma caixa do ditado, que já separa pausas e mensagens.
+// ---------- iPhone: sem usar as mãos, em teste ----------
+// Defeito do iOS 27 (bugs.webkit.org 321436): depois da primeira escuta, as outras abrem o microfone e só ouvem silêncio.
+// Contorno confirmado lá por duas pessoas: o celular fala algo curto antes de cada escuta, continuous=false e NUNCA
+// chamar stop() ou abort(), porque uma única escuta cortada deixa surdas todas as seguintes até fechar o Safari.
+let escuta = null; // escuta do Safari em andamento; pode continuar um pouco depois de a pessoa parar
+const rotuloDireto = (x) => { $('direto').textContent = x; };
 function falarDireto() {
   erro(''); limparFala(); $('fala').blur();
-  const eu = direto = { ignorar: false, sessoes: 0, ouviu: false };
-  $('direto').textContent = 'Abrindo o microfone…'; $('direto').classList.add('cheio'); $('ditado').hidden = true;
-  const sessao = () => {
-    const rec = eu.rec = new webkitSpeechRecognition(), base = $('fala').value ? $('fala').value + ' ' : '';
-    let ouviuNesta = false;
-    eu.sessoes++;
-    rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true;
-    vigiarVoz(rec, 'direto' + eu.sessoes);
-    rec.onaudiostart = () => {
-      if (direto !== eu) return;
-      $('direto').textContent = 'Ouvindo… Toque para parar';
-      clearTimeout(eu.vigia);
-      eu.vigia = setTimeout(() => { if (direto === eu && !ouviuNesta && !eu.ignorar) surdo(); }, 12000);
-    };
-    rec.onresult = (e) => {
-      if (direto !== eu) return;
-      ouviuNesta = eu.ouviu = true;
-      $('fala').value = base + Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
-      mudouFala(); // se for só a voz do tablet lendo, o tablet reconhece e ignora
-    };
-    rec.onerror = (e) => { if (direto === eu && e.error === 'not-allowed') { pararDireto(); erro(textoErroVoz('not-allowed')); } };
-    rec.onend = () => {
-      if (direto !== eu) return;
-      if (!ouviuNesta) return surdo();
-      setTimeout(() => { if (direto === eu) sessao(); }, 200);
-    };
-    try { rec.start(); } catch (e) { registrar('direto: start falhou', e.name); surdo(); }
+  direto = { vazias: 0 };
+  $('direto').classList.add('cheio'); $('ditado').hidden = true;
+  registrar('direto: começar', escuta ? 'reaproveitou a escuta aberta' : '');
+  if (escuta) rotuloDireto('Ouvindo… Toque para parar'); else avisarEEscutar();
+}
+function avisarEEscutar() {
+  const eu = direto, u = eu.u = new SpeechSynthesisUtterance('Fale'), t0 = Date.now();
+  let foi = false;
+  const abre = (como) => {
+    if (foi) return;
+    foi = true; clearTimeout(limite);
+    registrar('direto: aviso falado', como + ' +' + (Date.now() - t0) + 'ms');
+    if (direto === eu && !escuta) escutar();
   };
-  const surdo = () => {
-    registrar('direto: sem som', 'sessão ' + eu.sessoes + ', já tinha ouvido: ' + eu.ouviu);
-    pararDireto();
-    erro('O Safari parou de ouvir. Use o microfone do teclado, ou feche o Safari por completo e abra de novo.');
+  const limite = setTimeout(() => abre('sem fim'), 4000);
+  rotuloDireto('Espere ouvir “fale”…');
+  u.lang = 'pt-BR'; u.rate = 1.2;
+  u.onend = () => abre('ok'); u.onerror = (e) => abre('erro ' + e.error);
+  speechSynthesis.speak(u);
+}
+function escutar() {
+  const rec = escuta = new webkitSpeechRecognition();
+  let ouviu = false, vigia = 0;
+  rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+  vigiarVoz(rec, 'direto');
+  rec.onaudiostart = () => {
+    if (direto) rotuloDireto('Ouvindo… Toque para parar');
+    vigia = setTimeout(() => {
+      if (ouviu || !direto) return;
+      registrar('direto: 15 s sem ouvir nada');
+      erro('Não estou ouvindo. Se você já falou, feche o Safari por completo e abra de novo, ou use o microfone do teclado.');
+    }, 15000);
   };
-  registrar('direto: começar');
-  sessao();
+  rec.onresult = (e) => {
+    if (!direto) return;
+    if (!ouviu) erro('');
+    ouviu = true;
+    $('fala').value = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+    mudouFala();
+  };
+  rec.onerror = (e) => { if (direto && e.error === 'not-allowed') { pararDireto(); erro(textoErroVoz('not-allowed')); } };
+  rec.onend = () => {
+    clearTimeout(vigia);
+    if (escuta === rec) escuta = null;
+    if (!direto) return;
+    limparFala(); // manda o que faltou e prepara a próxima
+    direto.vazias = ouviu ? 0 : direto.vazias + 1;
+    if (direto.vazias < 2) return avisarEEscutar();
+    pararDireto(); // ninguém falou: não fica repetindo "fale"
+    erro('Parei de ouvir porque ninguém falou. Toque para começar de novo.');
+  };
+  try { rec.start(); } catch (e) { registrar('direto: start falhou', e.name); escuta = null; pararDireto(); erro('O microfone não abriu. Use o microfone do teclado.'); }
 }
 function pararDireto() {
-  const eu = direto;
-  if (!eu) return;
-  registrar('direto: parar');
-  fecharFala(); direto = null; clearTimeout(eu.vigia);
-  try { eu.rec.stop(); } catch {}
-  $('fala').value = ''; enviadas = []; tamanho = 0;
-  $('ditado').hidden = false; $('direto').classList.remove('cheio'); $('direto').textContent = 'Falar sem o teclado (teste)';
+  if (!direto) return;
+  registrar('direto: parar', escuta ? 'a escuta termina sozinha' : '');
+  limparFala(); direto = null;
+  $('ditado').hidden = false; $('direto').classList.remove('cheio'); rotuloDireto('Falar sem usar as mãos (teste)');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pararDireto(); });
 
