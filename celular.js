@@ -146,43 +146,53 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && voz
 // O reconhecimento de voz do Safari funciona uma vez e depois só ouve silêncio; o ditado do teclado não passa por ele.
 // Não apaga a caixa enquanto o teclado está aberto, para não atrapalhar o ditado: guarda até onde já foi enviado.
 const PAUSA = 3000;
-let enviado = 0, idFala = null, relogio = 0;
-const novo = () => $('fala').value.slice(enviado).trim();
+let enviadas = [], idFala = null, relogio = 0, apagou = 0; // enviadas: palavras da caixa que já foram
+const palavrasCaixa = () => $('fala').value.trim().split(/\s+/).filter(Boolean);
+// O ditado às vezes apaga e reescreve a caixa inteira; por isso compara palavras, e não tamanho de texto.
+function novas() {
+  const w = palavrasCaixa(), s = enviadas;
+  if (!s.length) return w;
+  const j = acharLugar(w, s.slice(-2), s.length);
+  if (j >= 0) return w.slice(j);
+  if (w.length > s.length) return w.slice(s.length);
+  const iguais = w.filter((x, i) => limpa(x) === limpa(s[i])).length;
+  if (iguais >= w.length * 0.6) return []; // ainda reescrevendo, ou só corrigiu
+  return w;
+}
 // O ditado não avisa as pausas: um intervalo sem palavras novas vira quebra de linha.
-// Conta palavras, e não letras, porque o ditado corrige o texto que já escreveu.
 const RESPIRO = 1800, SOPRO = 800; // pausa longa: linha nova; curta: vírgula (ver pontuar.js)
-let cortes = new Map(), palavras = 0, ultima = 0, tamanho = 0;
-function notarPausa() {
-  const n = novo() ? novo().split(/\s+/).length : 0, total = $('fala').value.length;
+let cortes = [], ditas = [], ultima = 0, tamanho = 0;
+function notarPausa(w) {
+  const total = $('fala').value.length;
   const ditado = total - tamanho > 1; // digitando à mão entra uma letra por vez
-  if (n > palavras) {
+  if (w.length > ditas.length) {
     const parou = Date.now() - ultima;
-    if (palavras && ditado && parou > SOPRO) cortes.set(palavras, parou > RESPIRO ? '\n' : '\t');
+    if (ditas.length && ditado && parou > SOPRO) cortes.push({ i: ditas.length, antes: ditas.slice(-2), sinal: parou > RESPIRO ? '\n' : '\t' });
     ultima = Date.now();
   }
-  palavras = n; tamanho = total;
-  for (const c of cortes.keys()) if (c >= n) cortes.delete(c);
+  if (w.length >= ditas.length) ditas = w;
+  tamanho = total;
 }
-const comPausas = () => cortes.size ? novo().split(/\s+/).map((w, i) => (i ? (cortes.get(i) || ' ') : '') + w).join('') : novo();
-function mudouFala() {
-  const total = $('fala').value.length;
-  if (total < enviado) enviado = total; // a pessoa apagou o que já tinha ido
+function mudouFala(e) {
+  clearTimeout(apagou);
+  // Apagou à mão: se não voltar logo, não era o ditado reescrevendo.
+  if (/^delete/.test(e?.inputType || '')) apagou = setTimeout(() => { enviadas = enviadas.slice(0, palavrasCaixa().length); }, 700);
   clearTimeout(relogio);
-  notarPausa();
-  if (!novo() && !idFala) return;
+  const w = novas();
+  notarPausa(w);
+  if (!w.length && !idFala) return;
   if (!idFala) { idFala = 't' + Date.now().toString(36); registrar('ditado: começou'); }
-  if (novo()) enviar({ id: idFala, texto: comPausas(), final: false });
+  if (w.length) enviar({ id: idFala, texto: porPausas(w, cortes), final: false });
   relogio = setTimeout(fecharFala, PAUSA);
 }
 function fecharFala() {
   clearTimeout(relogio);
-  const texto = comPausas();
-  if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', resumoPausas(texto)); }
-  if (texto) idFala = null;
-  enviado = $('fala').value.length;
-  cortes = new Map(); palavras = 0;
+  const texto = porPausas(novas(), cortes);
+  if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', resumoPausas(texto) + ', pausas notadas ' + cortes.length); idFala = null; }
+  enviadas = palavrasCaixa();
+  cortes = []; ditas = [];
 }
-function limparFala() { fecharFala(); $('fala').value = ''; enviado = tamanho = 0; }
+function limparFala() { fecharFala(); $('fala').value = ''; enviadas = []; tamanho = 0; }
 function usarDitado() {
   for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
   $('ditado').after($('pergunta')); // perto da caixa, para não ficar atrás do teclado
@@ -244,7 +254,7 @@ function pararDireto() {
   registrar('direto: parar');
   fecharFala(); direto = null; clearTimeout(eu.vigia);
   try { eu.rec.stop(); } catch {}
-  $('fala').value = ''; enviado = tamanho = 0;
+  $('fala').value = ''; enviadas = []; tamanho = 0;
   $('ditado').hidden = false; $('direto').classList.remove('cheio'); $('direto').textContent = 'Falar sem o teclado (teste)';
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pararDireto(); });

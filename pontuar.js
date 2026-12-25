@@ -65,18 +65,19 @@ function pontuarTrecho(t) {
   fecha();
   return frases;
 }
-// Depois de uma pausa longa: vírgula se o que vem é um pedaço da mesma frase, nada (e aí vira ponto) se é ideia nova.
+// Depois de uma pausa longa há quase sempre um sinal: vírgula, ou nada (e aí vira ponto) se é ideia nova.
+// Não depende de quantas palavras já vieram depois, senão a vírgula aparece e some enquanto a pessoa fala.
 function juntaLinhas(ant, l) {
   const a = ant.split(' '), w = l.split(' '), p = limpa(w[0]), inicio = limpa(a[0]);
   if (limpa(a[a.length - 1]) === 'não' && a.length > 1) return ''; // "falou que não / vai chover": não arrisca
-  if (p === 'ou') return ' ';
-  if (p === 'e') return w.length <= 3 && !IDEIA.has(limpa(w[1])) ? ' ' : ', ';
+  if (p === 'ou' || CONTINUA.has(p)) return ' '; // "comprei limão / na feira": só hesitou
+  if (p === 'e') return ', ';
   if (PERGUNTA.test(ant)) return '';
   if (/^(quando|se)$/.test(inicio) && !ant.includes(',')) return ', ';
   if (a.length <= 2) return ', '; // "oi pai", "sim", "então"
   if (PERGUNTA.test(l) || IDEIA.has(p) || (p === 'a' && limpa(w[1]) === 'gente')) return '';
-  if (p in LIGACAO && !/^(quando|se)$/.test(p)) return ', ';
-  return w.length <= 3 ? ', ' : '';
+  if (/^(quando|se)$/.test(p)) return '';
+  return a.length - a.findLastIndex((x) => /,$/.test(x)) > 15 ? '' : ', '; // frase já comprida: melhor um ponto
 }
 // Quem dita "vírgula" ou "ponto final" quer o sinal, não a palavra. "Ponto" sozinho fica, por causa de "ponto de ônibus".
 const FALADOS = [[/ ponto de interrogação(?= |$)/gi, '?'], [/ ponto de exclamação(?= |$)/gi, '!'], [/ ponto final(?= |$)/gi, '.'], [/ vírgula(?= |$)/gi, ',']];
@@ -85,12 +86,12 @@ function pontuar(texto) {
   texto = texto.replace(/([.!?]) (\p{Ll})/gu, (_, s, l) => s + ' ' + l.toUpperCase());
   // Pausa curta de quem fala (tabulação): vírgula, menos onde ela partiria uma expressão.
   texto = texto.replace(/(\S+) *\t\s*(?=(\S+))/g, (_, a, b) =>
-    a + (/[.!?…,;:]$/.test(a) || PRENDE.has(limpa(a)) || CONTINUA.has(limpa(b)) || /^(e|ou|que)$/.test(limpa(b)) ? ' ' : ', '));
+    a + (/[.!?…,;:]$/.test(a) || PRENDE.has(limpa(a)) || CONTINUA.has(limpa(b)) || /^(ou|que)$/.test(limpa(b)) ? ' ' : ', '));
   const linhas = [];
   for (const l of texto.split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
-    const ant = linhas[linhas.length - 1], primeira = limpa(l.split(' ')[0]);
+    const ant = linhas[linhas.length - 1];
     if (ant && !/[.!?…,;:]$/.test(ant)) {
-      if (CONTINUA.has(primeira) || ABERTA.has(limpa(ant.split(' ').pop()))) { linhas[linhas.length - 1] += ' ' + l; continue; }
+      if (ABERTA.has(limpa(ant.split(' ').pop()))) { linhas[linhas.length - 1] += ' ' + l; continue; }
       const emenda = juntaLinhas(ant, l);
       if (emenda) { linhas[linhas.length - 1] += emenda + l; continue; }
     }
@@ -109,3 +110,24 @@ function pontuar(texto) {
 const pontuarParcial = (texto) => pontuar(texto).replace(/[.?]$/, '');
 // Quem fala avisou que é pergunta: vale para a última frase.
 const comoPergunta = (texto) => texto.replace(/[\s.!?…,;:]*$/, '?');
+// O reconhecimento corrige e reescreve o que já ouviu, então a posição de uma pausa não pode ser só um número.
+// Procura em w, perto da posição i, o ponto que vem depois das mesmas palavras (antes: as duas últimas). -1 se não achar.
+function acharLugar(w, antes, i) {
+  const [a2, a1] = [antes[antes.length - 2], antes[antes.length - 1]].map(limpa);
+  let melhor = -1, nota = 0;
+  for (let j = Math.max(1, i - 5); j <= Math.min(w.length, i + 5); j++) {
+    if (limpa(w[j - 1]) !== a1) continue;
+    const n = 2 + (j > 1 && a2 && limpa(w[j - 2]) === a2 ? 1 : 0) - Math.abs(j - i) * 0.15;
+    if (n > nota) { nota = n; melhor = j; }
+  }
+  return melhor;
+}
+// cortes: [{ i, antes, sinal }]. Devolve o texto com as pausas no lugar.
+function porPausas(w, cortes) {
+  const sinais = new Map();
+  for (const c of cortes) {
+    const j = acharLugar(w, c.antes, c.i), k = j < 0 ? c.i : j;
+    if (k > 0 && k < w.length && sinais.get(k) !== '\n') sinais.set(k, c.sinal);
+  }
+  return w.map((x, i) => (i ? sinais.get(i) || ' ' : '') + x).join('');
+}

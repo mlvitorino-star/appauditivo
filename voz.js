@@ -7,17 +7,17 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
   let id = null, pronto = '', atual = '';
   // Um intervalo sem palavras novas é uma pausa de quem fala: longa vira quebra de linha; curta, tabulação (vírgula em pontuar.js).
   const RESPIRO_FALA = 1400, SOPRO_FALA = 600;
-  let maiorIntervalo = 0, cortesFala = new Map(), ditas = 0, ultimaPalavra = 0;
+  let maiorIntervalo = 0, cortesFala = [], ditas = [], ultimaPalavra = 0; // ditas: a versão mais comprida até agora
   function comCortes(t) {
     const w = t.split(' '), agora = Date.now();
-    if (w.length > ditas) {
-      const parou = agora - ultimaPalavra;
-      if (ditas) maiorIntervalo = Math.max(maiorIntervalo, parou);
-      if (ditas && parou > SOPRO_FALA) cortesFala.set(ditas, parou > RESPIRO_FALA ? '\n' : '\t');
+    if (w.length > ditas.length) {
+      const parou = agora - ultimaPalavra, i = ditas.length;
+      if (i) maiorIntervalo = Math.max(maiorIntervalo, parou);
+      if (i && parou > SOPRO_FALA) cortesFala.push({ i, antes: ditas.slice(-2), sinal: parou > RESPIRO_FALA ? '\n' : '\t' });
       ultimaPalavra = agora;
     }
-    ditas = w.length;
-    return w.map((x, i) => (i ? (cortesFala.get(i) || ' ') : '') + x).join('');
+    if (w.length >= ditas.length) ditas = w;
+    return porPausas(w, cortesFala);
   }
 
   const junta = () => (pronto + '\n' + atual).trim(); // cada pausa vira uma linha nova
@@ -34,7 +34,7 @@ function criarVoz({ aoTexto, aoErro, aoEstado, aoPronto }) {
     const eu = rec = new SR();
     rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
     let falhou = false;
-    falhouAgora = false; cortesFala = new Map(); ditas = 0;
+    falhouAgora = false; cortesFala = []; ditas = [];
     vigiarVoz(rec, 'voz');
     rec.onstart = rec.onaudiostart = () => { if (querendo && rec === eu) aoPronto?.(); };
     rec.onresult = (e) => {
