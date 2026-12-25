@@ -14,6 +14,7 @@ const leitor = criarLeitor({
     const antes = document.querySelector('.lendo');
     if (antes && antes !== el) { antes.classList.remove('lendo'); antes.querySelector('button').textContent = 'Ouvir'; }
     if (el && antes !== el) { el.classList.add('lendo'); el.querySelector('button').textContent = 'Parar'; }
+    $('jali').hidden = !el;
     const agora = !!leitor.ocupado(); // enquanto lê, os microfones abertos esperam, para não transcrever a própria voz
     if (agora === falando) return;
     falando = agora;
@@ -157,6 +158,9 @@ falas.addEventListener('scroll', () => {
   seguindo = noFim;
   $('agora').hidden = seguindo;
 });
+// "Já li": para a leitura desta mensagem. Um toque duplo não pode pular também a seguinte.
+let pulou = 0;
+$('jali').onclick = () => { if (Date.now() - pulou < 700) return; pulou = Date.now(); registrar('leitura interrompida'); leitor.pular(); };
 $('agora').onclick = () => { seguindo = true; descer(); };
 new ResizeObserver(() => { medida = falas.clientWidth + 'x' + falas.clientHeight; if (seguindo) descer(); }).observe(falas);
 
@@ -232,8 +236,8 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
     ouvir.hidden = !leitor;
     ouvir.onclick = () => {
       const lendo = el.classList.contains('lendo');
+      if (lendo) return leitor.pular();
       leitor.parar();
-      if (lendo) return;
       lerFala(el.texto, el);
     };
     const inicial = document.createElement('span');
@@ -428,7 +432,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=49#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=50#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

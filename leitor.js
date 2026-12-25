@@ -96,6 +96,8 @@ function criarLeitor({ aoFalar, aoErro }) {
       ps.forEach((p, i) => fila.push({ ...p, el, cfg: opc.cfg, inicio: i ? null : opc.inicio, fim: i === ps.length - 1 ? opc.fim : null }));
       if (!atual) proximo();
     },
+    // Interrompe só a mensagem que está sendo lida; se houver outra esperando, passa para ela.
+    pular() { if (!atual) return; while (fila.length && fila[0].el === atual.el) fila.shift(); calar(); proximo(); },
     parar() { fila.length = 0; if (atual) { calar(); proximo(); } },
   };
 }
