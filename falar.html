@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=56">
+<link rel="stylesheet" href="tema.css?v=57">
 <style>
 /* 100% e não 100dvh: ver index.html */
 html{height:100%}
@@ -18,8 +18,8 @@ input{font-family:inherit;background:var(--cartao);color:var(--texto);border:3px
 #estado{color:var(--perigo);font-weight:700;font-size:15px}
 #estado.ok{color:var(--ok)}
 #cima{display:flex;align-items:center;gap:10px;flex:none}#estado{flex:1;min-width:0}
-#opcoes{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;flex:none}#opcoes label:has(:disabled){opacity:.5}
-#opcoes label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:16px;line-height:1.15}#opcoes input{width:24px;height:24px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--acao)}
+#opcoes{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;flex:none}#opcoes label:has(:disabled){opacity:.5}
+#opcoes label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:14.5px;line-height:1.15;white-space:nowrap}#opcoes input{width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--acao)}
 #bip{flex:none;min-height:44px;min-width:128px;padding:4px 14px;font-size:18px;white-space:nowrap;background:var(--destaque);border-color:var(--destaque);color:#1a1a1a}
 #previa{flex:1 1 0;min-height:104px;overflow-y:auto;white-space:pre-line;font-size:18px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;background:var(--cartao);border:3px solid var(--linha);border-radius:16px;padding:9px 14px}
 #previa:empty::before{content:"O que você falar aparece aqui e na outra tela.";color:var(--suave);font-weight:400}
@@ -61,7 +61,7 @@ form{display:flex;gap:10px}
   </form>
   <section id="conversa" hidden style="display:contents">
     <div id="cima"><p id="estado" role="status">Conectando…</p><button id="bip" aria-live="polite">🔔 Bip</button></div>
-    <div id="opcoes"><label><input type="checkbox" id="combip" checked> Bip ao enviar</label><label><input type="checkbox" id="vozla" disabled> Ler em voz alta</label></div>
+    <div id="opcoes"><label><input type="checkbox" id="combip" checked> Bip ao enviar</label><label><input type="checkbox" id="vozla" disabled> Voz ligada</label><label><input type="checkbox" id="travala" disabled> Travar voz</label></div>
     <div id="ditado" hidden>
       <p><b>Toque na caixa</b> e depois no <b>microfone do teclado</b>, embaixo à direita. O texto vai sozinho.</p>
       <textarea id="fala" maxlength="20000" placeholder="Toque aqui para falar ou digitar" aria-label="Sua mensagem"></textarea>
@@ -75,13 +75,13 @@ form{display:flex;gap:10px}
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html?v=56">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=57">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=56"></script>
-<script src="log.js?v=56"></script>
-<script src="voz.js?v=56"></script>
-<script src="pontuar.js?v=56"></script>
-<script src="celular.js?v=56"></script>
+<script src="vendor/peerjs.min.js?v=57"></script>
+<script src="log.js?v=57"></script>
+<script src="voz.js?v=57"></script>
+<script src="pontuar.js?v=57"></script>
+<script src="celular.js?v=57"></script>
 </body>
 </html>

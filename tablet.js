@@ -12,9 +12,9 @@ let lendoTudo = false, falando = false;
 const leitor = criarLeitor({
   aoFalar(el) {
     const antes = document.querySelector('.lendo');
-    if (antes && antes !== el) { antes.classList.remove('lendo'); antes.querySelector('button').textContent = 'Ouvir'; }
+    if (antes && antes !== el) { antes.classList.remove('lendo'); antes.querySelector('button').textContent = 'Ouvir'; antes.querySelector('button').disabled = false; }
     if (el && antes !== el) { el.classList.add('lendo'); el.querySelector('button').textContent = 'Parar'; }
-    $('jali').disabled = !el;
+    acertarTrava(el);
     const agora = !!leitor.ocupado(); // enquanto lê, os microfones abertos esperam, para não transcrever a própria voz
     if (agora === falando) return;
     falando = agora;
@@ -34,16 +34,35 @@ const leitor = criarLeitor({
   },
 });
 function avisarVoz() { for (const c of conexoes.keys()) if (c.open) c.send({ t: 'lendo', on: falando }); }
+// Um convidado pode travar a voz: daqui não dá para desligar nem parar a leitura, até um convidado soltar.
+// Se todos saírem e ninguém voltar em 10 minutos, solta sozinha, para ele não ficar preso.
+let vozTravada = false, semNinguem = 0;
+function acertarTrava(el = document.querySelector('.lendo')) {
+  $('jali').disabled = !el || vozTravada;
+  if (el) el.querySelector('button').disabled = vozTravada;
+}
+function travarVoz(on) {
+  vozTravada = on; semNinguem = 0;
+  registrar('voz ' + (on ? 'travada' : 'destravada'));
+  acertarTrava();
+  if (on && !lendoTudo) ligarVoz(true); else lerTudo(lendoTudo);
+}
+setInterval(() => {
+  if (!vozTravada || conexoes.size) { semNinguem = 0; return; }
+  semNinguem = semNinguem || Date.now();
+  if (Date.now() - semNinguem > 600000) travarVoz(false);
+}, 10000);
 function lerTudo(on) {
   lendoTudo = on;
+  if (!on && vozTravada) { vozTravada = false; acertarTrava(); }
   localStorage.lerTudo = on ? '1' : '';
   $('ler').classList.toggle('cheio', on);
   $('ler').setAttribute('aria-pressed', on);
-  $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
+  $('ler').querySelector('span').textContent = vozTravada ? 'Voz travada' : on ? 'Voz ligada' : 'Voz';
   for (const c of conexoes.keys()) contarVoz(c);
 }
 // A caixinha "Ler em voz alta" dos convidados mostra e muda o mesmo botão Voz daqui.
-function contarVoz(c) { if (c.open) c.send({ t: 'voz', on: leitor ? lendoTudo : null }); }
+function contarVoz(c) { if (c.open) c.send({ t: 'voz', on: leitor ? lendoTudo : null, trava: vozTravada }); }
 function ligarVoz(on) {
   aviso(''); lerTudo(on);
   if (!$('calibrar').hidden) return; // não atropela o teste de voz
@@ -66,7 +85,7 @@ else {
   };
   speechSynthesis.addEventListener?.('voiceschanged', listar);
   listar(); mostrarCfg();
-  $('ler').onclick = () => ligarVoz(!lendoTudo);
+  $('ler').onclick = () => { if (!vozTravada) ligarVoz(!lendoTudo); };
   $('ajustar').onclick = () => { guardarVoz(false); listar(); $('opcoes').hidden = true; $('ajuste').hidden = false; };
   $('pronto').onclick = () => { leitor.parar(); guardarVoz(false); $('ajuste').hidden = true; };
   $('testar').onclick = exemplo;
@@ -245,7 +264,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
     ouvir.onclick = () => {
       const lendo = el.classList.contains('lendo');
       if (lendo) return leitor.pular();
-      leitor.parar();
+      if (!vozTravada) leitor.parar(); // travada: não corta a leitura atual, entra na fila
       lerFala(el.texto, el);
     };
     const inicial = document.createElement('span');
@@ -329,6 +348,7 @@ function conectar() {
       if (m.t === 'voz') {
         if (leitor && !!m.on !== lendoTudo) { registrar('voz ' + (m.on ? 'ligada' : 'desligada') + ' por um convidado'); ligarVoz(!!m.on); } else contarVoz(c);
       }
+      if (m.t === 'trava') { if (leitor && !!m.on !== vozTravada) travarVoz(!!m.on); else contarVoz(c); }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
       if (m.t === 'chamar') bipDeChamada().then((como) => c.send({ t: 'chamou', como }));
       if (m.t === 'pergunta') virarPergunta(String(m.quem).slice(0, 40), String(m.id).slice(0, 40));
@@ -443,7 +463,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=56#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=57#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
