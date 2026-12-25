@@ -363,14 +363,6 @@ $('limpar').onclick = () => {
   delete localStorage.conversa;
   falas.hidden = true; $('vazio').hidden = false; $('opcoes').hidden = true;
 };
-$('repete').onclick = () => {
-  lidos = []; // a pessoa vai dizer a mesma frase, e não é eco
-  let n = 0;
-  for (const c of conexoes.keys()) if (c.open) { c.send({ t: 'repete' }); n++; }
-  const rotulo = $('repete').querySelector('span');
-  rotulo.textContent = n ? 'Pedido enviado' : 'Ninguém conectado';
-  setTimeout(() => { rotulo.textContent = 'Repete, por favor'; }, 2000);
-};
 const pequeno = Math.min(screen.width, screen.height, innerWidth) < 600;
 let tam = Number(localStorage.tam) || (pequeno ? 34 : 56);
 const letra = (d) => {
@@ -434,7 +426,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=41#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=42#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

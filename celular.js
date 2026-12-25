@@ -35,12 +35,6 @@ function conectar() {
       visto = Date.now();
       if (m?.t === 'ok') { pendentes.delete(m.id); envio(); if (!pendentes.size) esvaziarCaixa(); }
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
-      if (m?.t === 'repete') {
-        $('repete').hidden = false;
-        navigator.vibrate?.([200, 100, 200]);
-        clearTimeout(conectar.r);
-        conectar.r = setTimeout(() => { $('repete').hidden = true; }, 6000);
-      }
     });
     c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); } });
   });
@@ -98,9 +92,32 @@ let livre = false, esperando = false;
 // depois de soltar e, se tocou em "pergunta" nesse meio tempo, segue até 3 s de silêncio ou um toque no botão.
 let soltando = 0, travado = 0;
 function travar() {
+  if (fixo) return;
   clearTimeout(soltando); soltando = 0;
   clearTimeout(travado); travado = setTimeout(() => voz.parar(), 3000);
   $('segurar').textContent = 'Continue falando (toque para parar)';
+}
+// Cadeado, como no WhatsApp: segurando, o dedo desliza até ele e a fala segue sem segurar, até tocar para enviar. Um toque nele já começa travado.
+const TRAVADO = 'Fale à vontade. Toque para enviar', ESQUECEU = 60000;
+let fixo = false, quieto = 0;
+function rotuloCadeado() {
+  $('cadeado').classList.toggle('cheio', fixo);
+  $('cadeado').classList.toggle('chama', !fixo && $('segurar').classList.contains('on') && !livre); // segurando: mostra para onde deslizar
+  $('cadeado').setAttribute('aria-pressed', fixo);
+  $('cadeado').querySelector('b').textContent = fixo ? '🔒 Travado' : '🔒 Travar';
+  $('cadeado').querySelector('small').textContent = fixo ? 'toque para enviar' : $('cadeado').classList.contains('chama') ? 'deslize até aqui' : 'fale sem segurar';
+}
+function vigiarSilencio() { clearTimeout(quieto); quieto = setTimeout(() => { if (fixo) { registrar('cadeado: 1 min sem fala'); voz.parar(); } }, ESQUECEU); } // esqueceu travado
+function fixar(como) {
+  if (fixo) return;
+  clearTimeout(soltando); clearTimeout(travado); soltando = travado = 0;
+  if (livre) voz.parar();
+  esperando = false; erro('');
+  fixo = true; registrar('cadeado: travou', como);
+  navigator.vibrate?.(40);
+  voz.comecar(); // se já estava segurando, só continua
+  $('segurar').textContent = TRAVADO;
+  vigiarSilencio(); rotuloCadeado();
 }
 function soltou() { clearTimeout(soltando); soltando = setTimeout(() => { soltando = 0; voz.parar(); }, 700); }
 // Em mãos livres, pausa enquanto o tablet lê em voz alta, para não transcrever a voz dele.
@@ -111,31 +128,39 @@ function esperarTablet(on) {
 }
 function ligarLivre() { erro(''); livre = true; voz.comecar({ porFrase: true }); }
 const voz = criarVoz({
-  aoTexto: (m) => { enviar(m); if (travado && !m.final) travar(); },
+  aoTexto: (m) => { enviar(m); if (fixo) vigiarSilencio(); if (travado && !m.final) travar(); },
   aoErro: (c) => { falando = false; rotuloPergunta(); erro(textoErroVoz(c)); },
   aoEstado: (on) => {
-    if (!on) { livre = false; clearTimeout(soltando); clearTimeout(travado); soltando = travado = 0; }
+    if (!on) { livre = fixo = false; clearTimeout(quieto); clearTimeout(soltando); clearTimeout(travado); soltando = travado = 0; }
     else if (!livre) { ultimaFala = parcial = null; falando = true; rotuloPergunta(); } // o botão passa a valer para esta fala
     $('segurar').classList.toggle('on', on);
     $('segurar').textContent = on ? 'Espere…' : PARADO;
     $('livre').textContent = livre ? 'Parar mãos livres' : 'Mãos livres';
+    rotuloCadeado();
   },
-  aoPronto: () => { if (!travado) $('segurar').textContent = livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
+  aoPronto: () => { if (!travado) $('segurar').textContent = fixo ? TRAVADO : livre ? 'Fale agora (toque para parar)' : 'Fale agora e solte no fim'; },
 });
 const b = $('segurar');
 b.addEventListener('contextmenu', (e) => e.preventDefault());
 b.addEventListener('pointerdown', (e) => {
-  if (livre || travado) { voz.parar(); return; }
+  if (livre || travado || fixo) { voz.parar(); return; }
   clearTimeout(soltando); soltando = 0;
   b.setPointerCapture(e.pointerId); erro(''); voz.comecar();
 });
+b.addEventListener('pointermove', (e) => { // para cima, do lado do cadeado
+  if (fixo || livre || travado || soltando || !b.classList.contains('on')) return;
+  const c = $('cadeado').getBoundingClientRect();
+  if (e.clientX >= c.left - 8 && e.clientY <= c.bottom + 4) fixar('deslizou');
+});
+$('cadeado').addEventListener('contextmenu', (e) => e.preventDefault());
+$('cadeado').onclick = () => { if (fixo) voz.parar(); else fixar('tocou'); };
 for (const ev of ['pointerup', 'pointercancel']) b.addEventListener(ev, (e) => {
-  if (livre || travado || !$('segurar').classList.contains('on')) return;
+  if (livre || travado || fixo || !$('segurar').classList.contains('on')) return;
   soltou();
   if (ev === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('#pergunta')) marcarPergunta(); // deslizou o dedo até lá
 });
 $('livre').onclick = () => {
-  if (soltando || travado) voz.parar();
+  if (soltando || travado || fixo) voz.parar();
   if (livre) voz.parar();
   else if (esperando) { esperando = false; $('livre').textContent = 'Mãos livres'; }
   else ligarLivre();
@@ -213,7 +238,7 @@ function limparFala(esquece) {
   esvaziou = !!enviadas.length;
 }
 function usarDitado() {
-  for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
+  for (const id of ['segurar', 'livre', 'digitar', 'acoes']) $(id).hidden = true;
   const lado = document.createElement('div');
   lado.id = 'lado'; lado.append($('pergunta'), $('pronto'));
   $('ditado').after(lado); // perto da caixa, para não ficar atrás do teclado
@@ -341,7 +366,7 @@ $('entrada').onsubmit = async (e) => {
   conectar(); manterTelaLigada();
   if (IPHONE) { usarDitado(); return; }
   if (!voz) {
-    b.hidden = $('livre').hidden = true;
+    b.hidden = $('livre').hidden = $('cadeado').hidden = true;
     erro('Este navegador não reconhece voz. Use o Chrome ou digite abaixo.');
     return;
   }

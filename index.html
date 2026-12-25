@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=41">
+<link rel="stylesheet" href="tema.css?v=42">
 <style>
 :root{--tam:56px}
 /* 100% e não 100dvh: no app instalado no Android, o dvh inclui a barra do sistema e esconde o rodapé */
@@ -49,7 +49,7 @@ summary:focus-visible{outline:5px solid var(--destaque)}
 #agora{align-self:center;margin:10px;flex:none}
 footer{display:flex;gap:16px;padding:16px 28px 20px;border-top:3px solid var(--linha)}
 footer button{min-height:96px;font-size:30px}
-#repete{flex:2}#mic,#ler,#abrir{flex:1}
+#mic,#ler,#abrir{flex:1}
 .painel{position:fixed;inset:0;background:var(--fundo);overflow:auto;padding:28px}
 .painel>div{max-width:820px;margin:auto;display:flex;flex-direction:column;gap:20px;font-size:26px;line-height:1.35}
 .painel h1{font-size:42px;line-height:1.15}
@@ -86,7 +86,7 @@ footer button{min-height:96px;font-size:30px}
 .painel .grade{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 footer button{white-space:nowrap}
 #mic.on{background:var(--perigo);border-color:var(--perigo);color:var(--fundo)}
-@media(max-width:900px){footer{flex-wrap:wrap}#repete{flex:1 0 100%}#mic,#ler,#abrir{flex:1}footer button{font-size:25px;padding:10px 14px;min-height:80px}}
+@media(max-width:900px){footer{flex-wrap:wrap}#mic,#ler,#abrir{flex:1}footer button{font-size:25px;padding:10px 14px;min-height:80px}}
 /* celular em pé */
 @media(max-width:600px){
 #topo{padding:10px 16px;font-size:18px}#topo i{width:14px;height:14px}
@@ -102,7 +102,6 @@ footer button{white-space:nowrap}
 #agora{margin:6px;min-height:56px;font-size:21px}
 footer{gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
 footer button{min-height:64px;font-size:19px;padding:6px 4px;border-radius:16px;gap:4px}
-#repete{font-size:24px;gap:12px}
 #mic,#ler,#abrir{flex-direction:column;min-height:78px}
 .painel{padding:18px 14px}.painel>div{font-size:20px;gap:16px}.painel h1{font-size:30px}
 .painel button{font-size:21px;min-height:66px;padding:8px 12px}
@@ -122,7 +121,7 @@ footer button{min-height:64px;font-size:19px;padding:6px 4px;border-radius:16px;
 .fala header button{min-height:48px;font-size:18px;padding:4px 14px}
 #agora{margin:4px;min-height:48px;font-size:18px}
 footer{flex-wrap:nowrap;gap:8px;padding:6px 10px}
-#repete{flex:1.6}#mic,#ler,#abrir{flex:1;flex-direction:row;min-height:56px}
+#mic,#ler,#abrir{flex:1;flex-direction:row;min-height:56px}
 footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radius:14px}
 #qr{width:min(60vh,80vw)}
 #inicio>div{gap:10px}#inicio button{min-height:104px;font-size:32px}#inicio small{font-size:18px}}
@@ -145,7 +144,6 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 <div id="vazio"><b>Quem vai conversar aponta a câmera aqui</b><div id="qrinicio" class="qr"></div><p id="dica">Ou toque em Microfone e aponte o aparelho para quem vai falar.</p></div>
 <button id="agora" class="cheio" hidden>Ver a última fala</button>
 <footer>
-  <button id="repete" class="amarelo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 3v5h5"/></svg><span>Repete, por favor</span></button>
   <button id="mic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg><span>Microfone</span></button>
   <button id="ler" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6"/></svg><span>Voz</span></button>
   <button id="abrir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Opções</span></button>
@@ -251,14 +249,14 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=41"></script>
-<script src="vendor/qrcode.js?v=41"></script>
-<script src="log.js?v=41"></script>
-<script src="voz.js?v=41"></script>
-<script src="pontuar.js?v=41"></script>
-<script src="leitor.js?v=41"></script>
-<script src="calibrar.js?v=41"></script>
-<script src="avisos.js?v=41"></script>
-<script src="tablet.js?v=41"></script>
+<script src="vendor/peerjs.min.js?v=42"></script>
+<script src="vendor/qrcode.js?v=42"></script>
+<script src="log.js?v=42"></script>
+<script src="voz.js?v=42"></script>
+<script src="pontuar.js?v=42"></script>
+<script src="leitor.js?v=42"></script>
+<script src="calibrar.js?v=42"></script>
+<script src="avisos.js?v=42"></script>
+<script src="tablet.js?v=42"></script>
 </body>
 </html>
