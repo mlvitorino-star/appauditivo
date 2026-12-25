@@ -204,6 +204,7 @@ function fecharFala() {
   if (texto) { enviar({ id: idFala || 't' + Date.now().toString(36), texto, final: true }); registrar('ditado: enviado', resumoPausas(texto) + ', pausas notadas ' + cortes.length); idFala = null; }
   enviadas = palavrasCaixa();
   cortes = []; ditas = [];
+  if (direto && escuta) virarPagina();
 }
 // O ditado ainda aberto pode devolver o texto que acabou de ir: lembra dele para não mandar duas vezes.
 function limparFala(esquece) {
@@ -229,16 +230,25 @@ function usarDitado() {
 
 // ---------- iPhone: sem usar as mãos, em teste ----------
 // Defeito do iOS 27 (bugs.webkit.org 321436): depois da primeira escuta, as outras abrem o microfone e só ouvem silêncio.
-// Contorno confirmado lá por duas pessoas: o celular fala algo curto antes de cada escuta, continuous=false e NUNCA
-// chamar stop() ou abort(), porque uma única escuta cortada deixa surdas todas as seguintes até fechar o Safari.
-let escuta = null; // escuta do Safari em andamento; pode continuar um pouco depois de a pessoa parar
+// Contorno: o celular fala algo curto, e só então abre UMA escuta contínua, que fica aberta a conversa toda.
+// Ela nunca é cortada enquanto se conversa: um stop() ou abort() pode deixar surdas as escutas seguintes.
+let escuta = null; // escuta do Safari em andamento; em pausa, continua aberta por um minuto
+let resultados = [], base = 0, soltarMic = 0; // base: resultados da escuta que já foram enviados
+// Marca tudo o que já foi ouvido como passado. O trecho ainda não fechado pelo Safari pode crescer, então fica lembrado.
+function virarPagina() {
+  const aberto = resultados.length && !resultados[resultados.length - 1].isFinal;
+  base = resultados.length - (aberto ? 1 : 0);
+  $('fala').value = textoOuvido(); enviadas = palavrasCaixa(); tamanho = $('fala').value.length; esvaziou = false;
+}
+const textoOuvido = () => Array.from(resultados).slice(base).map((x) => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
 const rotuloDireto = (x) => { $('direto').textContent = x; };
 function falarDireto() {
   erro(''); $('fala').blur(); limparFala(true);
   direto = { vazias: 0 };
   $('direto').classList.add('cheio'); $('ditado').hidden = true;
   registrar('direto: começar', escuta ? 'reaproveitou a escuta aberta' : '');
-  if (escuta) rotuloDireto('Ouvindo… Toque para parar'); else avisarEEscutar();
+  clearTimeout(soltarMic); $('micpausa').hidden = true;
+  if (escuta) { virarPagina(); rotuloDireto('Ouvindo… Toque para parar'); } else avisarEEscutar();
 }
 function avisarEEscutar() {
   const eu = direto, u = eu.u = new SpeechSynthesisUtterance('Fale'), t0 = Date.now();
@@ -258,7 +268,9 @@ function avisarEEscutar() {
 function escutar() {
   const rec = escuta = new webkitSpeechRecognition();
   let ouviu = false, vigia = 0;
-  rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+  const abriu = Date.now();
+  resultados = []; base = 0;
+  rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = true;
   vigiarVoz(rec, 'direto');
   rec.onaudiostart = () => {
     if (direto) rotuloDireto('Ouvindo… Toque para parar');
@@ -269,16 +281,22 @@ function escutar() {
     }, 15000);
   };
   rec.onresult = (e) => {
-    if (!direto) return;
+    if (escuta !== rec) return;
+    resultados = e.results;
+    if (base > resultados.length) base = 0;
+    if (!direto) return; // em pausa: nada é mostrado nem enviado
     if (!ouviu) erro('');
     ouviu = true;
-    $('fala').value = Array.from(e.results, (r) => r[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+    $('fala').value = textoOuvido();
+    $('fala').scrollTop = $('fala').scrollHeight;
     mudouFala();
   };
   rec.onerror = (e) => { if (direto && e.error === 'not-allowed') { pararDireto(); erro(textoErroVoz('not-allowed')); } };
   rec.onend = () => {
     clearTimeout(vigia);
     if (escuta === rec) escuta = null;
+    clearTimeout(soltarMic); $('micpausa').hidden = true;
+    registrar('direto: escuta terminou', Math.round((Date.now() - abriu) / 1000) + ' s aberta, ' + resultados.length + ' resultados');
     if (!direto) return;
     limparFala(true); // manda o que faltou e prepara a próxima
     direto.vazias = ouviu ? 0 : direto.vazias + 1;
@@ -290,8 +308,14 @@ function escutar() {
 }
 function pararDireto() {
   if (!direto) return;
-  registrar('direto: parar', escuta ? 'a escuta termina sozinha' : '');
+  registrar('direto: parar', escuta ? 'escuta em pausa' : '');
   limparFala(true); direto = null;
+  if (escuta) { // cortar agora poderia deixar o Safari surdo se a pessoa voltar logo; depois de um minuto, solta o microfone
+    const rec = escuta;
+    $('micpausa').hidden = false;
+    clearTimeout(soltarMic);
+    soltarMic = setTimeout(() => { if (direto || escuta !== rec) return; registrar('direto: soltou o microfone'); rec.stop(); }, 60000);
+  }
   $('ditado').hidden = false; $('direto').classList.remove('cheio'); rotuloDireto('Falar sem usar as mãos (teste)');
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pararDireto(); });

@@ -1,5 +1,5 @@
 // Registro para achar defeitos. Fica só neste aparelho e nunca guarda o que foi falado, só o tamanho.
-const VERSAO = 36;
+const VERSAO = 37;
 const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const registro = (() => { try { return JSON.parse(localStorage.registro || '[]'); } catch { return []; } })();
 let gravarDepois = 0;
@@ -29,8 +29,11 @@ function vigiarVoz(rec, nome) {
   for (const ev of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'nomatch', 'end'])
     rec.addEventListener?.(ev, () => registrar(nome + ' ' + ev, ms()));
   rec.addEventListener?.('error', (e) => registrar(nome + ' error', ms() + ' ' + e.error + ' ' + (e.message || '')));
-  rec.addEventListener?.('result', (e) => registrar(nome + ' result', ms() + ' ' +
-    Array.from(e.results, (r) => (r.isFinal ? 'final:' : 'parcial:') + r[0].transcript.length + 'letras').join(',')));
+  let vistos = 0;
+  rec.addEventListener?.('result', (e) => { // escuta longa: só os primeiros, os finais e um a cada 20
+    const r = e.results[e.results.length - 1];
+    if (++vistos <= 10 || r?.isFinal || vistos % 20 === 0) registrar(nome + ' result', ms() + ' nº' + e.results.length + ' ' + (r?.isFinal ? 'final:' : 'parcial:') + (r?.[0].transcript.length || 0) + 'letras');
+  });
 }
 function dadosAparelho() {
   return [
