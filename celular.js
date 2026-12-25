@@ -35,9 +35,10 @@ function conectar() {
       visto = Date.now();
       if (m?.t === 'ok') { pendentes.delete(m.id); envio(); if (!pendentes.size) esvaziarCaixa(); }
       if (m?.t === 'chamou') rotuloBip({ mudo: 'Sem som lá', desligado: 'Desligado lá', vibrou: '✓ Vibrou' }[m.como] || '✓ Tocou');
+      if (m?.t === 'voz') mostrarVozLa(m.on);
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
     });
-    c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); } });
+    c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); mostrarVozLa(null); } });
   });
 }
 setInterval(() => {
@@ -48,6 +49,20 @@ setInterval(() => {
 // Caixinha "Bip ao enviar": desmarcada, as mensagens daqui chegam ao Osni sem o bip. Fica guardada neste celular.
 $('combip').checked = localStorage.semBip !== '1';
 $('combip').onchange = () => { localStorage.semBip = $('combip').checked ? '0' : '1'; registrar('bip ao enviar', $('combip').checked ? 'ligado' : 'desligado'); };
+// Caixinha "Ler em voz alta": liga e desliga o botão Voz do aparelho do Osni. Só marca o que ele confirmar.
+let vozLa = null; // null: ainda não se sabe
+function mostrarVozLa(on) {
+  clearTimeout(mostrarVozLa.t);
+  vozLa = on; $('vozla').checked = !!on; $('vozla').disabled = on === null;
+}
+$('vozla').onchange = () => {
+  const on = $('vozla').checked;
+  registrar('voz do Osni', on ? 'pediu para ligar' : 'pediu para desligar');
+  if (!conectado()) return mostrarVozLa(null);
+  $('vozla').disabled = true; con.send({ t: 'voz', on, nome });
+  mostrarVozLa.t = setTimeout(() => mostrarVozLa(vozLa), 4000); // sem resposta: volta ao que era
+};
+mostrarVozLa(null);
 // Botão "Bip": toca o bip e vibra o aparelho do Osni, para ele olhar.
 function rotuloBip(texto) {
   $('bip').textContent = texto; $('bip').disabled = true;

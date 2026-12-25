@@ -40,6 +40,14 @@ function lerTudo(on) {
   $('ler').classList.toggle('cheio', on);
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
+  for (const c of conexoes.keys()) contarVoz(c);
+}
+// A caixinha "Ler em voz alta" dos convidados mostra e muda o mesmo botão Voz daqui.
+function contarVoz(c) { if (c.open) c.send({ t: 'voz', on: leitor ? lendoTudo : null }); }
+function ligarVoz(on) {
+  aviso(''); lerTudo(on);
+  if (!$('calibrar').hidden) return; // não atropela o teste de voz
+  if (on) leitor.ler('Voz ligada.'); else leitor.parar();
 }
 if (!leitor) $('jali').hidden = $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('verguardadas').hidden = true;
 else {
@@ -58,7 +66,7 @@ else {
   };
   speechSynthesis.addEventListener?.('voiceschanged', listar);
   listar(); mostrarCfg();
-  $('ler').onclick = () => { aviso(''); lerTudo(!lendoTudo); if (!lendoTudo) leitor.parar(); else leitor.ler('Voz ligada.'); };
+  $('ler').onclick = () => ligarVoz(!lendoTudo);
   $('ajustar').onclick = () => { guardarVoz(false); listar(); $('opcoes').hidden = true; $('ajuste').hidden = false; };
   $('pronto').onclick = () => { leitor.parar(); guardarVoz(false); $('ajuste').hidden = true; };
   $('testar').onclick = exemplo;
@@ -317,7 +325,10 @@ function conectar() {
       info.visto = Date.now();
       const nome = String(m.nome || '').slice(0, 30) || 'Alguém';
       if (info.nome !== nome) { info.nome = nome; estado(); }
-      if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); }
+      if (m.t === 'oi') { $('convite').hidden = true; c.send({ t: 'lendo', on: falando }); contarVoz(c); }
+      if (m.t === 'voz') {
+        if (leitor && !!m.on !== lendoTudo) { registrar('voz ' + (m.on ? 'ligada' : 'desligada') + ' por um convidado'); ligarVoz(!!m.on); } else contarVoz(c);
+      }
       if (m.t === 'ping') c.send({ t: 'pong', on: falando });
       if (m.t === 'chamar') bipDeChamada().then((como) => c.send({ t: 'chamou', como }));
       if (m.t === 'pergunta') virarPergunta(String(m.quem).slice(0, 40), String(m.id).slice(0, 40));
@@ -432,7 +443,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=54#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=55#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
