@@ -147,10 +147,14 @@ const corDe = (quem) => {
 };
 const descer = () => { falas.scrollTop = falas.scrollHeight; };
 let medida = '';
+let mexeu = 0; // só para de acompanhar a conversa quando alguém rola com o dedo
+for (const ev of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'wheel', 'keydown']) falas.addEventListener(ev, () => { mexeu = Date.now(); }, { passive: true });
 falas.addEventListener('scroll', () => {
   const m = falas.clientWidth + 'x' + falas.clientHeight; // girar o tablet também rola a tela; não conta como toque
   if (m !== medida) { medida = m; if (seguindo) { descer(); return; } }
-  seguindo = falas.scrollHeight - falas.scrollTop - falas.clientHeight < 80;
+  const noFim = falas.scrollHeight - falas.scrollTop - falas.clientHeight < 80;
+  if (!noFim && seguindo && Date.now() - mexeu > 2500) { descer(); return; } // ninguém rolou: foi a própria tela que mudou
+  seguindo = noFim;
   $('agora').hidden = seguindo;
 });
 $('agora').onclick = () => { seguindo = true; descer(); };
@@ -426,7 +430,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=42#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=43#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
