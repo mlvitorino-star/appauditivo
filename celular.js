@@ -33,7 +33,7 @@ function conectar() {
     });
     c.on('data', (m) => {
       visto = Date.now();
-      if (m?.t === 'ok') { pendentes.delete(m.id); envio(); }
+      if (m?.t === 'ok') { pendentes.delete(m.id); envio(); if (!pendentes.size) esvaziarCaixa(); }
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
       if (m?.t === 'repete') {
         $('repete').hidden = false;
@@ -144,7 +144,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && voz
 
 // ---------- iPhone: ditado do teclado ----------
 // O reconhecimento de voz do Safari funciona uma vez e depois só ouve silêncio; o ditado do teclado não passa por ele.
-// Não apaga a caixa enquanto o teclado está aberto, para não atrapalhar o ditado: guarda até onde já foi enviado.
+// A caixa guarda até onde já foi enviado e só se esvazia quando a mensagem aparece na tela do Osni.
 const PAUSA = 3000;
 let enviadas = [], idFala = null, relogio = 0, apagou = 0; // enviadas: palavras da caixa que já foram
 const palavrasCaixa = () => $('fala').value.trim().split(/\s+/).filter(Boolean);
@@ -173,7 +173,20 @@ function notarPausa(w) {
   if (w.length >= ditas.length) ditas = w;
   tamanho = total;
 }
+// Chegou na tela do Osni: sai da caixa e fica só no quadro de baixo. Se já começou outra fala, espera a próxima.
+let esvaziou = false;
+function esvaziarCaixa() {
+  if (direto || !enviadas.length || idFala || novas().length) return;
+  $('fala').value = ''; tamanho = 0; esvaziou = true;
+}
 function mudouFala(e) {
+  if (esvaziou && $('fala').value.trim()) {
+    // O ditado pode devolver de uma vez o texto antigo inteiro; fora isso, é uma fala nova, mesmo que comece igual.
+    esvaziou = false;
+    const w = palavrasCaixa();
+    if (enviadas.length < 3 || !enviadas.every((x, i) => limpa(x) === limpa(w[i]))) enviadas = [];
+    else registrar('ditado: devolveu o texto antigo');
+  }
   clearTimeout(apagou);
   // Apagou à mão: se não voltar logo, não era o ditado reescrevendo.
   if (/^delete/.test(e?.inputType || '')) apagou = setTimeout(() => { enviadas = enviadas.slice(0, palavrasCaixa().length); }, 700);
@@ -192,10 +205,12 @@ function fecharFala() {
   enviadas = palavrasCaixa();
   cortes = []; ditas = [];
 }
-function limparFala() { fecharFala(); $('fala').value = ''; enviadas = []; tamanho = 0; }
+function limparFala() { fecharFala(); $('fala').value = ''; enviadas = []; tamanho = 0; esvaziou = false; }
 function usarDitado() {
   for (const id of ['segurar', 'livre', 'digitar']) $(id).hidden = true;
-  $('ditado').after($('pergunta')); // perto da caixa, para não ficar atrás do teclado
+  const lado = document.createElement('div');
+  lado.id = 'lado'; lado.append($('pergunta'), $('pronto'));
+  $('ditado').after(lado); // perto da caixa, para não ficar atrás do teclado
   $('defeito').textContent = 'Ver e mandar o registro'; $('defeito').href += '#registro';
   $('ditado').hidden = $('pronto').hidden = false;
   $('fala').oninput = mudouFala;

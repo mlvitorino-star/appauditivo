@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>AppAuditivo: falar</title>
-<link rel="stylesheet" href="tema.css?v=33">
+<link rel="stylesheet" href="tema.css?v=34">
 <style>
 body{min-height:100dvh;font-size:19px}
 main{max-width:520px;height:100dvh;margin:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
@@ -26,6 +26,8 @@ form{display:flex;gap:10px}
 #semsala{margin:auto 0;display:flex;flex-direction:column;gap:18px;font-size:22px}
 #semsala a{color:var(--acao);font-weight:700;padding:14px 0}
 #pergunta{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex-direction:column;gap:0;flex-shrink:0;align-self:center;min-height:48px;padding:5px 22px;font-size:18px;line-height:1.2}
+#lado{display:flex;gap:10px;flex-shrink:0}
+#lado button{flex:1;align-self:stretch;min-width:0;padding-inline:8px}
 #pergunta small{font-size:13px;font-weight:400}
 #entrada{flex-direction:column;gap:18px;margin:auto 0}
 #defeito{color:var(--acao);font-size:17px;text-align:center;padding:4px}
@@ -60,19 +62,19 @@ form{display:flex;gap:10px}
     </div>
     <div id="previa"></div>
     <p id="envio"></p>
-    <button id="pronto" class="cheio" hidden>Enviar agora</button>
+    <button id="pronto" class="cheio" hidden>Enviar</button>
     <button id="pergunta" aria-pressed="false"><b>Pergunta</b><small>toque se for pergunta</small></button>
     <button id="direto" hidden>Falar sem o teclado (teste)</button>
     <button id="segurar">Segure para falar</button>
     <button id="livre">Mãos livres</button>
     <form id="digitar"><input id="texto" maxlength="3000" placeholder="Ou digite aqui" aria-label="Mensagem"><button>Enviar</button></form>
-    <a id="defeito" href="diagnostico.html?v=33">O microfone não funciona?</a>
+    <a id="defeito" href="diagnostico.html?v=34">O microfone não funciona?</a>
   </section>
 </main>
-<script src="vendor/peerjs.min.js?v=33"></script>
-<script src="log.js?v=33"></script>
-<script src="voz.js?v=33"></script>
-<script src="pontuar.js?v=33"></script>
-<script src="celular.js?v=33"></script>
+<script src="vendor/peerjs.min.js?v=34"></script>
+<script src="log.js?v=34"></script>
+<script src="voz.js?v=34"></script>
+<script src="pontuar.js?v=34"></script>
+<script src="celular.js?v=34"></script>
 </body>
 </html>
