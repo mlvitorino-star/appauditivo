@@ -175,9 +175,7 @@ function chamarAtencao(el) {
   const quieto = Date.now() - chegou > 15000;
   chegou = Date.now();
   if (!quieto || restaurando) return;
-  el.classList.add('nova');
-  setTimeout(() => el.classList.remove('nova'), 3000);
-  navigator.vibrate?.([250, 120, 250]);
+  avisarChegada(el);
 }
 
 function escrever(el, texto) {
@@ -272,7 +270,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
   el.dados = { quem, nome, id, texto, hora };
   if (restaurando) return;
   guardarConversa();
-  if (lendoTudo && $('calibrar').hidden && !igual && podeLer(texto, el.comecou)) lerFala(texto, el);
+  if (lendoTudo && $('calibrar').hidden && !igual && podeLer(texto, el.comecou)) { const falta = bipAte - Date.now(); if (falta > 0) setTimeout(() => lerFala(texto, el), falta); else lerFala(texto, el); }
 }
 
 // ---------- conexão com os celulares ----------
@@ -338,6 +336,9 @@ function desenharQR() {
 }
 $('abrir').onclick = () => { $('opcoes').hidden = false; };
 $('voltar').onclick = () => { $('opcoes').hidden = true; };
+$('abrirgerais').onclick = () => { mostrarAvisos(); $('opcoes').hidden = true; $('gerais').hidden = false; };
+$('fechargerais').onclick = () => { $('gerais').hidden = true; };
+iniciarAvisos();
 $('chamar').onclick = () => { $('convite').hidden = false; };
 const tema = (x) => {
   document.documentElement.dataset.tema = localStorage.tema = x;
@@ -404,7 +405,7 @@ if (!voz) $('mic').hidden = true;
 else $('mic').onclick = () => { micLigado = !micLigado; if (micLigado) aviso(''); acertarMic(); };
 
 // ---------- botão voltar do aparelho: fecha o painel aberto em vez de sair do app ----------
-const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar', 'guardadas'].map($);
+const paineis = ['opcoes', 'convite', 'ajuste', 'calibrar', 'guardadas', 'gerais'].map($);
 const algumAberto = () => paineis.some((p) => !p.hidden);
 const vigia = new MutationObserver(() => {
   if (algumAberto()) { if (!history.state?.painel) history.pushState({ painel: true }, ''); }
@@ -433,7 +434,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=40#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=41#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;

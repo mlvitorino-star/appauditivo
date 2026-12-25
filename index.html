@@ -9,10 +9,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="stylesheet" href="tema.css?v=40">
+<link rel="stylesheet" href="tema.css?v=41">
 <style>
 :root{--tam:56px}
-body{height:100dvh;display:flex;flex-direction:column}
+/* 100% e não 100dvh: no app instalado no Android, o dvh inclui a barra do sistema e esconde o rodapé */
+html{height:100%}
+body{height:100%;display:flex;flex-direction:column}
 #topo{display:flex;align-items:center;gap:14px;padding:14px 28px;font-size:24px;color:var(--suave)}
 #topo i{width:18px;height:18px;border-radius:50%;background:var(--linha);flex:none}
 #topo.ok>i{background:var(--ok)}
@@ -129,6 +131,9 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
 .fala time,.fala .inicial,.fala header button{flex:none;margin-left:0}
 @media(max-width:600px){.fala .autor{flex-direction:column;align-items:flex-start;line-height:1.15}.fala b{font-size:22px}footer{gap:6px;padding-left:8px;padding-right:8px}}
 @media(max-width:350px){footer button{font-size:17px}}
+#gerais .grade button{flex-direction:column;gap:2px;line-height:1.15}#gerais small{font-size:.75em;font-weight:400}
+#gerais .nota{font-size:.85em;color:var(--suave)}#gaviso{font-weight:700;color:var(--perigo)}
+#gexemplo{padding:12px 16px;border-radius:16px;border:3px solid var(--linha);background:var(--cartao);font-weight:700}#gexemplo.nova{animation:piscar .5s 6 alternate}
 /* celular em pé: o indicador do microfone vai para uma linha própria, para não espremer os nomes */
 @media(max-width:600px){#topo{flex-wrap:wrap;row-gap:2px}#escuta{order:3;flex-basis:100%}}
 </style>
@@ -157,6 +162,7 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="calibrarvoz" class="cheio">Calibrar voz<small>Descubra a voz que você entende melhor</small></button>
   <button id="verguardadas">Usar vozes anteriores</button>
   <button id="compararvoz">Comparar com vozes naturais</button>
+  <button id="abrirgerais">Opções gerais</button>
   <div class="grade">
     <button id="menor">Letra menor</button>
     <button id="maior">Letra maior</button>
@@ -166,7 +172,6 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <details>
     <summary>Mais opções</summary>
     <div class="grade">
-      <button id="tema">Fundo escuro</button>
       <button id="ajustar">Ajustar a voz à mão</button>
       <button id="defeito">Testes e registro</button>
       <button id="limpar">Apagar a conversa</button>
@@ -174,6 +179,24 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
     </div>
     <p class="versao"></p>
   </details>
+</div></section>
+
+<section id="gerais" class="painel" hidden><div>
+  <h1>Opções gerais</h1>
+  <p><b>Quando chegar uma mensagem nova:</b></p>
+  <div class="grade">
+    <button id="gvibrar">Vibrar<small></small></button>
+    <button id="gbip">Bip<small></small></button>
+    <button id="gtela">Piscar a mensagem<small></small></button>
+    <button id="gluz">Piscar a lanterna<small></small></button>
+  </div>
+  <p id="gaviso" role="alert" hidden></p>
+  <p class="nota">A lanterna usa a permissão da câmera. Nada é filmado.</p>
+  <label>Som do bip <select id="gtom"><option value="2000">Agudo</option><option value="3000">Bem agudo</option><option value="4000">Agudíssimo</option></select></label>
+  <p id="gexemplo">Exemplo de mensagem nova</p>
+  <button id="gtestar">Testar os avisos</button>
+  <button id="tema">Fundo escuro</button>
+  <button id="fechargerais" class="cheio">Voltar para a conversa</button>
 </div></section>
 
 <section id="convite" class="painel" hidden><div>
@@ -228,13 +251,14 @@ footer button{min-height:56px;font-size:18px;padding:4px 8px;gap:8px;border-radi
   <button id="csair">Parar por agora</button>
 </div></section>
 <script>document.documentElement.dataset.tema = localStorage.tema || 'claro';</script>
-<script src="vendor/peerjs.min.js?v=40"></script>
-<script src="vendor/qrcode.js?v=40"></script>
-<script src="log.js?v=40"></script>
-<script src="voz.js?v=40"></script>
-<script src="pontuar.js?v=40"></script>
-<script src="leitor.js?v=40"></script>
-<script src="calibrar.js?v=40"></script>
-<script src="tablet.js?v=40"></script>
+<script src="vendor/peerjs.min.js?v=41"></script>
+<script src="vendor/qrcode.js?v=41"></script>
+<script src="log.js?v=41"></script>
+<script src="voz.js?v=41"></script>
+<script src="pontuar.js?v=41"></script>
+<script src="leitor.js?v=41"></script>
+<script src="calibrar.js?v=41"></script>
+<script src="avisos.js?v=41"></script>
+<script src="tablet.js?v=41"></script>
 </body>
 </html>
