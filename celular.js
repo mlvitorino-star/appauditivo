@@ -45,6 +45,9 @@ setInterval(() => {
   if (conectado() && Date.now() - visto < 15000) con.send({ t: 'ping', nome });
   else if (Date.now() - abrindo > 12000) conectar();
 }, 4000);
+// Caixinha "Bip ao enviar": desmarcada, as mensagens daqui chegam ao Osni sem o bip. Fica guardada neste celular.
+$('combip').checked = localStorage.semBip !== '1';
+$('combip').onchange = () => { localStorage.semBip = $('combip').checked ? '0' : '1'; registrar('bip ao enviar', $('combip').checked ? 'ligado' : 'desligado'); };
 // Botão "Bip": toca o bip e vibra o aparelho do Osni, para ele olhar.
 function rotuloBip(texto) {
   $('bip').textContent = texto; $('bip').disabled = true;
@@ -86,7 +89,7 @@ function marcarPergunta() {
 }
 function envio() { $('envio').textContent = pendentes.size ? 'Enviando…' : '✓ Apareceu na tela'; }
 function enviar(m) {
-  const p = pergunta, msg = { t: 'fala', quem, nome, v: VERSAO, p, ...m };
+  const p = pergunta, msg = { t: 'fala', quem, nome, v: VERSAO, p, sb: !$('combip').checked, ...m };
   if (m.final) { pendentes.set(m.id, msg); envio(); } else $('envio').textContent = '';
   const texto = (m.final ? pontuar : pontuarParcial)(m.texto); // como aparece para o Osni
   $('previa').textContent = p ? comoPergunta(texto) : texto;

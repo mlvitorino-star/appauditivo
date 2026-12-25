@@ -62,11 +62,11 @@ async function piscarLanterna() { // devolve 'ok', 'ocupada', 'negada', 'sem lan
   return como;
 }
 
-function avisarChegada(el) {
-  registrar('aviso: mensagem nova', ['tela', 'vibrar', 'bip', 'luz'].filter((k) => avisos[k] && (k !== 'luz' || cameraLiberada)).join(' ') || 'tudo desligado');
+function avisarChegada(el, semBip = false) { // semBip: quem mandou desmarcou o bip no celular dele
+  registrar('aviso: mensagem nova', ['tela', 'vibrar', 'bip', 'luz'].filter((k) => avisos[k] && (k !== 'luz' || cameraLiberada) && (k !== 'bip' || !semBip)).join(' ') || 'tudo desligado');
   if (avisos.tela && el) { el.classList.add('nova'); setTimeout(() => el.classList.remove('nova'), 3000); }
   if (avisos.vibrar) navigator.vibrate?.([250, 120, 250]);
-  if (avisos.bip) tocarBip();
+  if (avisos.bip && !semBip) tocarBip();
   if (avisos.luz && cameraLiberada && !document.hidden) piscarLanterna();
 }
 

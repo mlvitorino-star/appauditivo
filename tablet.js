@@ -175,8 +175,8 @@ function restaurarConversa() {
   restaurando = false;
 }
 // Toda mensagem que chega de um celular avisa: pisca em amarelo, vibra, apita e acende a lanterna (ver avisos.js).
-function chamarAtencao(el) {
-  if (!restaurando) avisarChegada(el); // restaurando: conversa antiga, ao abrir o app
+function chamarAtencao(el, semBip) {
+  if (!restaurando) avisarChegada(el, semBip); // restaurando: conversa antiga, ao abrir o app
 }
 
 function escrever(el, texto) {
@@ -222,7 +222,7 @@ function podeLer(texto, comecou) {
   if (quaseEcos > 2) registrar('quase eco: mostrou sem ler');
   return quaseEcos <= 2;
 }
-function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO, pergunta = false) {
+function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSAO, pergunta = false, semBip = false) {
   const chave = quem + ':' + id;
   let el = elementos.get(chave);
   if (!el) {
@@ -249,7 +249,7 @@ function mostrar(quem, nome, id, texto, final, hora = Date.now(), versao = VERSA
     el.style.setProperty('--cor', corDe(quem));
     elementos.set(chave, el); el.comecou = Date.now();
     falas.append(el);
-    if (quem !== 'tablet') chamarAtencao(el);
+    if (quem !== 'tablet') chamarAtencao(el, semBip);
     if (elementos.size > MAX_FALAS) {
       const [k, velho] = elementos.entries().next().value;
       velho.remove(); elementos.delete(k);
@@ -318,7 +318,7 @@ function conectar() {
       if (m.t === 'chamar') bipDeChamada().then((como) => c.send({ t: 'chamou', como }));
       if (m.t === 'pergunta') virarPergunta(String(m.quem).slice(0, 40), String(m.id).slice(0, 40));
       if (m.t === 'fala') {
-        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga', !!m.p);
+        mostrar(String(m.quem).slice(0, 40), nome, String(m.id).slice(0, 40), String(m.texto || '').slice(0, 20000), !!m.final, undefined, Number(m.v) || 'antiga', !!m.p, !!m.sb);
         if (m.final) c.send({ t: 'ok', id: m.id });
       }
     });
@@ -428,7 +428,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=48#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=49#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
