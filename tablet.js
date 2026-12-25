@@ -14,7 +14,7 @@ const leitor = criarLeitor({
     const antes = document.querySelector('.lendo');
     if (antes && antes !== el) { antes.classList.remove('lendo'); antes.querySelector('button').textContent = 'Ouvir'; }
     if (el && antes !== el) { el.classList.add('lendo'); el.querySelector('button').textContent = 'Parar'; }
-    $('jali').hidden = !el;
+    $('jali').disabled = !el;
     const agora = !!leitor.ocupado(); // enquanto lê, os microfones abertos esperam, para não transcrever a própria voz
     if (agora === falando) return;
     falando = agora;
@@ -41,7 +41,7 @@ function lerTudo(on) {
   $('ler').setAttribute('aria-pressed', on);
   $('ler').querySelector('span').textContent = on ? 'Voz ligada' : 'Voz';
 }
-if (!leitor) $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('verguardadas').hidden = true;
+if (!leitor) $('jali').hidden = $('ler').hidden = $('ajustar').hidden = $('calibrarvoz').hidden = $('compararvoz').hidden = $('verguardadas').hidden = true;
 else {
   const EXEMPLO = 'Oi! O almoço fica pronto daqui a pouco. Você quer suco ou água?';
   const exemplo = () => { leitor.parar(); leitor.ler(EXEMPLO); };
@@ -432,7 +432,7 @@ function iniciar() {
 }
 $('souosni').onclick = () => { localStorage.papel = 'osni'; iniciar(); };
 $('souvisita').onclick = () => { location.href = 'falar.html' + (localStorage.salaVisita ? '#' + localStorage.salaVisita : ''); };
-$('defeito').onclick = () => { location.href = 'diagnostico.html?v=52#registro'; };
+$('defeito').onclick = () => { location.href = 'diagnostico.html?v=53#registro'; };
 $('sair').onclick = () => { if (!confirm('Trocar quem usa este aparelho?')) return; delete localStorage.papel; location.reload(); };
 letra(0);
 if (localStorage.papel === 'osni') iniciar(); else $('inicio').hidden = false;
