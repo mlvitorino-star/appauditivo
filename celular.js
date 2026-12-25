@@ -34,7 +34,7 @@ function conectar() {
     c.on('data', (m) => {
       visto = Date.now();
       if (m?.t === 'ok') { pendentes.delete(m.id); envio(); if (!pendentes.size) esvaziarCaixa(); }
-      if (m?.t === 'chamou') rotuloBip({ mudo: 'Sem som lá', desligado: 'Desligado lá' }[m.como] || '✓ Tocou');
+      if (m?.t === 'chamou') rotuloBip({ mudo: 'Sem som lá', desligado: 'Desligado lá', vibrou: '✓ Vibrou' }[m.como] || '✓ Tocou');
       if (m?.t === 'lendo' || m?.t === 'pong') esperarTablet(!!m.on);
     });
     c.on('close', () => { if (t === tentativa) { con = null; estado(); esperarTablet(false); } });
@@ -45,7 +45,7 @@ setInterval(() => {
   if (conectado() && Date.now() - visto < 15000) con.send({ t: 'ping', nome });
   else if (Date.now() - abrindo > 12000) conectar();
 }, 4000);
-// Botão "Bip": toca só o bip no aparelho do Osni, para ele olhar.
+// Botão "Bip": toca o bip e vibra o aparelho do Osni, para ele olhar.
 function rotuloBip(texto) {
   $('bip').textContent = texto; $('bip').disabled = true;
   clearTimeout(rotuloBip.t); rotuloBip.t = setTimeout(() => { $('bip').textContent = '🔔 Bip'; $('bip').disabled = false; }, 3000);

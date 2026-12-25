@@ -70,9 +70,10 @@ function avisarChegada(el) {
   if (avisos.luz && cameraLiberada && !document.hidden) piscarLanterna();
 }
 
-// Alguém tocou no botão "Bip": só o som, sem nada na tela. Devolve o que contar para quem apertou.
+// Alguém tocou no botão "Bip": bip e vibração, sem nada na tela. Devolve o que contar para quem apertou.
 async function bipDeChamada() {
-  if (!avisos.bip) return 'desligado';
+  const vibrou = avisos.vibrar && !!navigator.vibrate?.([250, 120, 250]);
+  if (!avisos.bip) return vibrou ? 'vibrou' : 'desligado';
   return (await tocarBip()) ? 'tocou' : 'mudo';
 }
 
